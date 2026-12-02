@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Presentación interactiva del proyecto de predicción de tiempos de entrega y alertas SLA en la última milla de Bogotá.">
+  <title>Predicción de entrega y SLA | Proyecto de grado</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #00b0f0;
+      --primary-dark: #0072b1;
+      --primary-light: #e6f7fd;
+      --secondary: #005a8c;
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-sidebar: #0f172a;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --shadow: 0 16px 42px rgba(15, 23, 42, .08);
+      --font-ui: Inter, "Segoe UI", Arial, sans-serif;
+      --font-code: "Fira Code", Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-main: #0b1120;
+      --bg-card: #1e293b;
+      --bg-sidebar: #070d17;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary-light: #082f49;
+      --shadow: 0 16px 42px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+    body { margin: 0; background: var(--bg-main); color: var(--text-main); font: 15px/1.6 var(--font-ui); }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: var(--primary-dark); }
+    [data-theme="dark"] a { color: #7dd3fc; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 20; width: 290px; overflow-y: auto;
+      padding: 22px 16px 28px; color: #e2e8f0; background: var(--bg-sidebar);
+      border-right: 1px solid rgba(148, 163, 184, .14); transition: transform .25s ease;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; padding: 4px 8px 20px; border-bottom: 1px solid rgba(148, 163, 184, .18); }
+    .brand-mark { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 13px; color: white; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+    .brand strong { display: block; font-size: 13px; line-height: 1.3; }
+    .brand small { display: block; margin-top: 4px; color: #94a3b8; font-size: 11px; }
+    .tree-tools { display: flex; gap: 7px; padding: 15px 3px 8px; }
+    .tree-tools button { flex: 1; padding: 7px 5px; border: 1px solid #334155; border-radius: 8px; color: #cbd5e1; background: transparent; font-size: 11px; cursor: pointer; }
+    .tree-nav { font-size: 13px; }
+    .tree-nav a { display: block; padding: 7px 10px; border-left: 2px solid transparent; border-radius: 0 7px 7px 0; color: #cbd5e1; text-decoration: none; }
+    .tree-nav a:hover, .tree-nav a.active { border-left-color: var(--primary); color: white; background: rgba(0, 176, 240, .12); }
+    .tree-branch > summary { padding: 8px 8px; color: #f1f5f9; font-weight: 700; cursor: pointer; list-style: none; }
+    .tree-branch > summary::-webkit-details-marker { display: none; }
+    .tree-branch > summary::before { content: "▶"; display: inline-block; width: 20px; color: var(--primary); font-size: 10px; transition: transform .18s ease; }
+    .tree-branch[open] > summary::before { transform: rotate(90deg); }
+    .tree-branch .tree-children { margin-left: 12px; padding-left: 8px; border-left: 1px solid #334155; }
+    .nav-note { margin: 22px 8px 0; color: #94a3b8; font-size: 11px; }
+    .top-header {
+      position: fixed; inset: 0 0 auto 290px; z-index: 15; display: flex; min-height: 66px; align-items: center; gap: 12px;
+      padding: 10px 24px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg-card) 94%, transparent); backdrop-filter: blur(12px);
+    }
+    .menu-toggle { display: none !important; }
+    .search-wrap { position: relative; flex: 1; max-width: 390px; }
+    .search-wrap::before { content: "⌕"; position: absolute; top: 3px; left: 12px; color: var(--text-muted); font-size: 23px; }
+    #globalSearch { width: 100%; padding: 9px 12px 9px 38px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-main); background: var(--bg-main); outline: none; }
+    #globalSearch:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+    .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-left: auto; }
+    .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-main); background: var(--bg-card); font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { border-color: var(--primary-dark); color: white; background: var(--primary-dark); }
+    .btn-primary:hover { background: var(--secondary); }
+    .btn-outline { color: var(--primary-dark); }
+    [data-theme="dark"] .btn-outline { color: #7dd3fc; }
+    main { max-width: 1440px; margin-left: 290px; padding: 96px 34px 70px; }
+    .hero-banner { position: relative; overflow: hidden; min-height: 450px; padding: clamp(26px, 5vw, 58px); border-radius: 24px; color: white; background: radial-gradient(circle at 85% 15%, rgba(0, 176, 240, .35), transparent 31%), linear-gradient(125deg, #0b1930, #102d49 64%, #005a8c); box-shadow: var(--shadow); }
+    .hero-banner::after { position: absolute; right: -120px; bottom: -180px; width: 440px; height: 440px; border: 1px solid rgba(125, 211, 252, .18); border-radius: 50%; content: ""; box-shadow: 0 0 0 38px rgba(125, 211, 252, .035), 0 0 0 78px rgba(125, 211, 252, .025); pointer-events: none; }
+    .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; }
+    .hero-logo { width: min(250px, 30vw); padding: 10px; border-radius: 13px; background: #fff; }
+    .hero-tag, .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid rgba(125, 211, 252, .45); border-radius: 999px; color: #bae6fd; background: rgba(14, 116, 144, .18); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .hero-banner h1 { max-width: 970px; margin: 26px 0 16px; font-size: clamp(30px, 4vw, 54px); line-height: 1.08; letter-spacing: -.035em; }
+    .hero-subtitle { max-width: 790px; margin: 0; color: #dbeafe; font-size: 16px; }
+    .hero-authors { margin: 22px 0 0; color: #e0f2fe; font-size: 13px; }
+    .hero-authors strong { color: white; }
+    .hero-metrics { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 30px; }
+    .metric-card { position: relative; min-height: 94px; padding: 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; color: white; background: rgba(255,255,255,.09); backdrop-filter: blur(8px); cursor: pointer; }
+    .metric-card:hover, .metric-card:focus-visible { border-color: #7dd3fc; outline: none; background: rgba(255,255,255,.14); }
+    .metric-val { display: block; font-size: 25px; font-weight: 850; letter-spacing: -.03em; }
+    .metric-lbl { color: #dbeafe; font-size: 11px; }
+    .metric-card .kpi-tooltip { position: absolute; z-index: 7; top: calc(100% + 9px); left: 0; display: none; width: min(275px, 80vw); padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-main); background: var(--bg-card); box-shadow: var(--shadow); font-size: 12px; font-weight: 500; }
+    .metric-card.tip-open .kpi-tooltip, .metric-card:hover .kpi-tooltip, .metric-card:focus-visible .kpi-tooltip { display: block; }
+    .cover-meta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 22px; color: #bfdbfe; font-size: 12px; }
+    .cover-meta a { color: #7dd3fc; }
+    .doc-section { margin-top: 25px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-card); box-shadow: 0 8px 28px rgba(15, 23, 42, .035); scroll-margin-top: 86px; }
+    .section-header { display: flex; align-items: center; gap: 13px; padding: 19px 22px; }
+    .section-icon { display: grid; width: 41px; height: 41px; flex: 0 0 41px; place-items: center; border-radius: 12px; color: var(--primary-dark); background: var(--primary-light); font-size: 19px; font-weight: 900; }
+    .section-title { flex: 1; }
+    .section-title h2 { margin: 0; font-size: clamp(19px, 2.4vw, 25px); line-height: 1.25; }
+    .section-title p { margin: 4px 0 0; color: var(--text-muted); font-size: 12px; }
+    .section-badge { padding: 4px 8px; border-radius: 999px; color: var(--secondary); background: var(--primary-light); font-size: 10px; font-weight: 800; white-space: nowrap; }
+    [data-theme="dark"] .section-badge { color: #bae6fd; }
+    .collapse-section { flex: 0 0 auto; }
+    .section-body { padding: 0 22px 23px; }
+    .doc-section.is-collapsed .section-body { display: none; }
+    .section-summary { display: none; padding: 0 22px 16px; color: var(--text-muted); font-size: 12px; }
+    .doc-section.is-collapsed .section-summary { display: block; }
+    .section-divider { height: 1px; margin: 0 22px 20px; background: var(--border); }
+    .grid-2, .grid-3, .grid-4 { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card { padding: 16px; border: 1px solid var(--border); border-radius: 13px; background: var(--bg-card); }
+    .card h3, .card h4 { margin: 0 0 8px; font-size: 15px; line-height: 1.35; }
+    .card p { margin: 0; color: var(--text-muted); font-size: 13px; }
+    .card strong { color: var(--text-main); }
+    .callout { padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--warning) 38%, var(--border)); border-left: 4px solid var(--warning); border-radius: 11px; background: color-mix(in srgb, var(--warning) 8%, var(--bg-card)); font-size: 13px; }
+    .callout.info { border-color: color-mix(in srgb, var(--info) 38%, var(--border)); border-left-color: var(--info); background: color-mix(in srgb, var(--info) 7%, var(--bg-card)); }
+    .callout.success { border-color: color-mix(in srgb, var(--success) 38%, var(--border)); border-left-color: var(--success); background: color-mix(in srgb, var(--success) 7%, var(--bg-card)); }
+    .callout p { margin: 4px 0 0; color: var(--text-muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .tag { padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: 11px; }
+    .lead { max-width: 940px; color: var(--text-muted); font-size: 14px; }
+    .project-sheet { display: grid; grid-template-columns: 1.25fr .75fr; gap: 16px; }
+    .project-sheet .card { padding: 19px; }
+    .question-card { position: relative; overflow: hidden; padding: 22px; border-radius: 14px; color: white; background: linear-gradient(135deg, #005a8c, #0072b1); }
+    .question-card::after { position: absolute; right: -36px; bottom: -72px; width: 190px; height: 190px; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; content: ""; box-shadow: 0 0 0 22px rgba(255,255,255,.07); }
+    .question-card h3 { position: relative; z-index: 1; margin: 0 0 10px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+    .question-card p { position: relative; z-index: 1; margin: 0; color: #effaff; font-size: clamp(16px, 2vw, 21px); font-weight: 650; line-height: 1.45; }
+    .objective-list { margin: 0; padding-left: 20px; }
+    .objective-list li { margin: 8px 0; padding-left: 4px; color: var(--text-muted); font-size: 13px; }
+    .objective-list strong { color: var(--text-main); }
+    .tech-card .tech-icon { display: inline-grid; width: 35px; height: 35px; margin-bottom: 10px; place-items: center; border-radius: 10px; color: var(--primary-dark); background: var(--primary-light); font-weight: 900; }
+    .diagram-wrap { position: relative; overflow: auto; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--bg-main) 65%, var(--bg-card)); }
+    .zoom-hint { position: sticky; z-index: 2; top: 5px; float: right; padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); background: var(--bg-card); font-size: 10px; }
+    .diagram-wrap svg { display: block; width: 100%; height: auto; min-width: 520px; max-height: 500px; cursor: zoom-in; }
+    .diagram-wrap svg text { font-family: var(--font-ui); }
+    .flow-vertical { display: grid; max-width: 660px; gap: 7px; margin: 0 auto; }
+    .flow-node { position: relative; padding: 12px 16px; border: 1px solid #bae6fd; border-radius: 12px; background: var(--bg-card); text-align: center; }
+    .flow-node strong { display: block; font-size: 13px; }
+    .flow-node span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 11px; }
+    .flow-arrow { color: var(--primary-dark); text-align: center; font-size: 20px; line-height: 1; }
+    .medallion-grid { display: grid; grid-template-columns: 1fr 1.15fr 1fr; grid-template-rows: auto auto auto; gap: 10px; align-items: stretch; }
+    .medallion-box { padding: 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-main); font-size: 12px; }
+    .medallion-box strong { display: block; margin-bottom: 5px; color: var(--primary-dark); font-size: 12px; }
+    .medallion-box.center { display: grid; place-items: center; color: white; background: linear-gradient(135deg, var(--secondary), var(--primary-dark)); text-align: center; }
+    .zoom-content > .medallion-grid { width: min(90vw, 900px); max-height: 82vh; overflow: auto; padding: 18px; border-radius: 12px; background: var(--bg-card); }
+    .medallion-box.center strong { color: white; font-size: 16px; }
+    .medallion-top { grid-column: 2; }
+    .medallion-left { grid-column: 1; grid-row: 2; }
+    .medallion-center { grid-column: 2; grid-row: 2; }
+    .medallion-right { grid-column: 3; grid-row: 2; }
+    .medallion-bottom { grid-column: 2; grid-row: 3; }
+    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { padding: 11px 12px; color: #032b3b; background: var(--primary); text-align: left; }
+    .data-table td { padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+    .data-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg-main) 70%, var(--bg-card)); }
+    .data-table tbody tr:hover { background: var(--primary-light); }
+    .bar-chart { display: grid; gap: 12px; margin-top: 14px; }
+    .bar-row { display: grid; grid-template-columns: minmax(130px, .7fr) 2fr 60px; gap: 10px; align-items: center; font-size: 12px; }
+    .bar-track { height: 18px; overflow: hidden; border-radius: 999px; background: var(--bg-main); }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary-dark), var(--primary)); }
+    .bar-fill.reference { background: #94a3b8; }
+    .bar-fill.success { background: linear-gradient(90deg, #059669, #34d399); }
+    .chart-label { color: var(--text-muted); }
+    .metric-large { margin: 3px 0; color: var(--primary-dark); font-size: clamp(24px, 3vw, 34px); font-weight: 850; letter-spacing: -.04em; }
+    [data-theme="dark"] .metric-large { color: #7dd3fc; }
+    .metric-caption { color: var(--text-muted); font-size: 11px; }
+    .accordion-group { display: grid; gap: 8px; }
+    .accordion-item { overflow: hidden; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-card); }
+    .accordion-item summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 13px; font-weight: 750; cursor: pointer; list-style: none; }
+    .accordion-item summary::-webkit-details-marker { display: none; }
+    .accordion-item summary::after { content: "+"; margin-left: auto; color: var(--primary-dark); font-size: 18px; }
+    .accordion-item[open] summary::after { content: "−"; }
+    .accordion-content { padding: 0 14px 14px; color: var(--text-muted); font-size: 12px; }
+    .accordion-content p { margin: 3px 0 9px; }
+    .code-toggle { display: inline-flex; align-items: center; gap: 7px; }
+    .code-panel { display: none; margin-top: 12px; }
+    .notebook-card.show-code .result-panel { display: none; }
+    .notebook-card.show-code .code-panel { display: block; }
+    .code-panel pre { overflow: auto; max-height: 330px; margin: 0; padding: 15px; border-radius: 10px; color: #dbeafe; background: #0b1120; font: 11px/1.65 var(--font-code); white-space: pre-wrap; }
+    .code-note { margin: 0 0 8px; color: var(--warning); font-size: 11px; font-weight: 750; }
+    .notebook-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+    .notebook-toolbar input, .notebook-toolbar select { min-height: 38px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--text-main); background: var(--bg-card); }
+    .notebook-toolbar input { flex: 1; min-width: 200px; }
+    .notebook-count { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+    .notebook-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .notebook-card { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+    .notebook-head { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px 10px; }
+    .notebook-no { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; color: var(--primary-dark); background: var(--primary-light); font-size: 11px; font-weight: 900; }
+    .notebook-head h3 { margin: 0; font-size: 13px; line-height: 1.35; }
+    .notebook-head small { display: block; margin-top: 4px; color: var(--text-muted); font: 10px var(--font-code); overflow-wrap: anywhere; }
+    .notebook-card .code-toggle { margin: 0 14px 12px; }
+    .notebook-actions { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 14px 11px; }
+    .notebook-actions .btn { font-size: 11px; }
+    .result-panel { padding: 0 14px 13px; color: var(--text-muted); font-size: 12px; }
+    .result-panel p { margin: 0; }
+    .notebook-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .notebook-meta .tag { font-size: 10px; }
+    .source-missing { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+    [data-theme="dark"] .source-missing { color: #fde68a; background: #422006; border-color: #854d0e; }
+    .notebook-empty { display: none; grid-column: 1/-1; padding: 22px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-muted); text-align: center; }
+    .notebook-empty.visible { display: block; }
+    .source-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .source-list li { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); font-size: 12px; }
+    .source-list b { color: var(--text-main); }
+    .source-symbol { color: var(--primary-dark); font-size: 17px; }
+    .conclusion-band { padding: 20px; border-radius: 14px; color: white; background: linear-gradient(120deg, #0f172a, #005a8c); }
+    .conclusion-band p { margin: 0; color: #e0f2fe; }
+    .conclusion-band strong { color: white; }
+    .site-footer { padding: 26px 8px 0; color: var(--text-muted); font-size: 11px; text-align: center; }
+    .site-footer a { color: inherit; }
+    .zoom-modal { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 76px 24px 24px; background: rgba(2, 6, 23, .86); backdrop-filter: blur(6px); }
+    .zoom-modal.open { display: flex; }
+    .zoom-toolbar { position: absolute; top: 16px; left: 50%; z-index: 2; display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; transform: translateX(-50%); }
+    .zoom-toolbar .btn { color: #0f172a; background: white; }
+    .zoom-stage { position: relative; display: grid; width: 100%; height: 100%; overflow: hidden; place-items: center; cursor: grab; }
+    .zoom-stage:active { cursor: grabbing; }
+    .zoom-content { max-width: 95%; max-height: 95%; transform-origin: center; }
+    .zoom-content svg { display: block; max-width: 95vw; max-height: 82vh; width: auto; height: auto; background: #fff; }
+    .zoom-content img { display: block; max-width: 92vw; max-height: 82vh; object-fit: contain; }
+    .modal-close { position: absolute; top: 14px; right: 18px; z-index: 3; width: 42px; height: 42px; border: 1px solid white; border-radius: 50%; color: white; background: transparent; font-size: 23px; cursor: pointer; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .mobile-scrim { display: none; }
+    @media (max-width: 1120px) {
+      .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .top-header { padding-inline: 14px; }
+      .header-actions .btn { padding-inline: 8px; }
+    }
+    @media (max-width: 800px) {
+      .sidebar { transform: translateX(-100%); }
+      body.nav-open .sidebar { transform: translateX(0); }
+      .mobile-scrim { position: fixed; inset: 0; z-index: 19; background: rgba(2,6,23,.5); }
+      body.nav-open .mobile-scrim { display: block; }
+      .top-header { inset-inline: 0; gap: 8px; }
+      .menu-toggle { display: inline-flex !important; }
+      main { margin-left: 0; padding: 84px 16px 48px; }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .header-actions .optional-action { display: none; }
+      .hero-banner { min-height: unset; }
+    }
+    @media (max-width: 580px) {
+      .top-header { min-height: 60px; padding: 8px; }
+      .header-actions { gap: 4px; }
+      .header-actions .btn { min-height: 34px; padding: 6px 7px; font-size: 10px; }
+      .search-wrap { max-width: none; }
+      main { padding-inline: 10px; }
+      .hero-banner { padding: 21px; border-radius: 17px; }
+      .hero-top { align-items: center; }
+      .hero-logo { width: 130px; }
+      .hero-metrics { gap: 8px; }
+      .metric-card { min-height: 82px; padding: 11px; }
+      .metric-val { font-size: 21px; }
+      .doc-section { margin-top: 14px; border-radius: 14px; }
+      .section-header { gap: 9px; padding: 15px 12px; }
+      .section-body { padding: 0 12px 16px; }
+      .section-divider { margin-inline: 12px; }
+      .section-summary { padding-inline: 12px; }
+      .section-badge { display: none; }
+      .grid-2, .grid-3, .grid-4, .project-sheet, .notebook-grid, .source-list { grid-template-columns: 1fr; }
+      .medallion-grid { grid-template-columns: 1fr 1fr; }
+      .medallion-top, .medallion-bottom { grid-column: 1/-1; }
+      .medallion-left { grid-column: 1; grid-row: auto; }
+      .medallion-center { grid-column: 2; grid-row: auto; }
+      .medallion-right { grid-column: 1/-1; grid-row: auto; }
+      .bar-row { grid-template-columns: 115px 1fr 48px; gap: 6px; font-size: 10px; }
+      .section-title h2 { font-size: 18px; }
+      .zoom-modal { padding-inline: 8px; }
+    }
+    @media print {
+      :root { color-scheme: light; --bg-main: #fff; --bg-card: #fff; --text-main: #111827; --text-muted: #475569; --border: #cbd5e1; }
+      body { background: white; font-size: 11pt; }
+      .sidebar, .top-header, .collapse-section, .zoom-modal, .mobile-scrim, .code-toggle, .notebook-toolbar, .zoom-hint, .site-footer .no-print { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      .hero-banner, .doc-section { break-inside: avoid; box-shadow: none; }
+      .doc-section { margin-top: 12px; }
+      .doc-section.is-collapsed .section-body { display: block; }
+      .doc-section.is-collapsed .section-summary { display: none; }
+      .notebook-card { break-inside: avoid; }
+      .notebook-grid { grid-template-columns: repeat(2, 1fr); }
+      .code-panel { display: none !important; }
+      a { color: inherit; text-decoration: none; }
+    }
+    .all-notebooks { display: flex; flex-wrap: wrap; gap: 7px; }
+    .all-notebooks .tag { text-decoration: none; }
+    .present-bar { display: none; }
+    body.present-mode .sidebar, body.present-mode .top-header, body.present-mode .mobile-scrim { display: none !important; }
+    body.present-mode main { max-width: none; margin-left: 0; padding: 0 4vw; }
+    body.present-mode main > section { min-height: 100vh; margin: 0; padding-top: 3vh; padding-bottom: 6vh; border: 0; border-radius: 0; box-shadow: none; background: var(--bg-main); scroll-margin-top: 0; }
+    body.present-mode .hero-banner { border-radius: 0; display: flex; flex-direction: column; justify-content: center; }
+    body.present-mode .collapse-section, body.present-mode .section-summary { display: none; }
+    body.present-mode { font-size: 17px; }
+    body.present-mode .site-footer { display: none; }
+    body.present-mode .present-bar { position: fixed; right: 18px; bottom: 16px; z-index: 40; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); box-shadow: var(--shadow); font-size: 13px; color: var(--text-muted); }
+    .present-bar button { min-width: 32px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-main); color: var(--text-main); cursor: pointer; font: inherit; }
+    .present-bar span { padding: 0 6px; font-variant-numeric: tabular-nums; }
+    @media print { .present-bar { display: none !important; } }
+    /* ============================================================
+       Capa visual 2.0 · tokens, profundidad y microinteracciones
+       ============================================================ */
+    :root {
+      --accent: #7c3aed;
+      --accent-soft: #ede9fe;
+      --teal: #06b6d4;
+      --gold: #f59e0b;
+      --grad-brand: linear-gradient(135deg, #00b0f0 0%, #0072b1 48%, #7c3aed 100%);
+      --grad-cool: linear-gradient(135deg, #06b6d4, #3b82f6);
+      --grad-warm: linear-gradient(135deg, #f59e0b, #ef4444);
+      --ring: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+      --ease: cubic-bezier(.22, .61, .36, 1);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+    [data-theme="dark"] { --accent-soft: #2e1065; }
+    body {
+      background-image:
+        radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 62%),
+        radial-gradient(720px 460px at -8% 34%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%);
+      background-attachment: fixed;
+    }
+    ::selection { background: color-mix(in srgb, var(--primary) 32%, transparent); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* Barra de progreso de lectura */
+    .read-progress { position: fixed; inset: 0 0 auto 0; z-index: 70; height: 3px; transform: scaleX(0); transform-origin: 0 50%; background: var(--grad-brand); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 55%, transparent); transition: transform .12s linear; }
+
+    /* Notificaciones tipo toast */
+    .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 85; display: grid; gap: 8px; width: min(340px, calc(100vw - 36px)); }
+    .toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--success); border-radius: 12px; background: var(--bg-card); box-shadow: var(--shadow); color: var(--text-main); font-size: 12px; animation: toastIn .28s var(--ease); }
+    .toast.leaving { animation: toastOut .22s var(--ease) forwards; }
+    .toast b { display: block; margin-bottom: 2px; }
+    .toast span { color: var(--text-muted); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(10px) scale(.97); } }
+
+    /* Modal de bienvenida */
+    .welcome-modal { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 22px; background: rgba(2, 6, 23, .74); backdrop-filter: blur(10px); }
+    .welcome-modal.open { display: flex; animation: fadeIn .24s var(--ease); }
+    .welcome-card { position: relative; width: min(900px, 100%); max-height: 92vh; overflow: auto; border: 1px solid var(--border); border-radius: 22px; background: var(--bg-card); box-shadow: 0 40px 100px rgba(2, 6, 23, .5); animation: popIn .34s var(--ease); }
+    .welcome-hero { position: relative; overflow: hidden; padding: 30px clamp(20px, 4vw, 38px) 26px; color: #fff; background: radial-gradient(circle at 88% 8%, rgba(0, 176, 240, .38), transparent 40%), linear-gradient(128deg, #0b1930, #102d49 58%, #4c1d95); }
+    .welcome-hero::after { position: absolute; right: -90px; bottom: -140px; width: 320px; height: 320px; border: 1px solid rgba(125, 211, 252, .22); border-radius: 50%; content: ""; box-shadow: 0 0 0 30px rgba(125, 211, 252, .05), 0 0 0 62px rgba(125, 211, 252, .03); pointer-events: none; }
+    .welcome-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-right: 42px; }
+    .welcome-logo { display: grid; width: 96px; height: 96px; flex: 0 0 96px; place-items: center; padding: 8px; border-radius: 18px; background: #fff; box-shadow: 0 12px 30px rgba(2, 6, 23, .35); }
+    .welcome-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .welcome-logo .logo-fallback { display: none; color: #005a8c; font-size: 26px; font-weight: 900; letter-spacing: -.04em; }
+    .welcome-logo.is-missing img { display: none; }
+    .welcome-logo.is-missing .logo-fallback { display: block; }
+    .welcome-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid rgba(125, 211, 252, .45); border-radius: 999px; color: #bae6fd; background: rgba(14, 116, 144, .22); font-size: 10px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+    .welcome-hero h2 { position: relative; z-index: 1; max-width: 720px; margin: 16px 0 10px; font-size: clamp(21px, 3vw, 31px); line-height: 1.16; letter-spacing: -.03em; }
+    .welcome-hero p { position: relative; z-index: 1; max-width: 700px; margin: 0; color: #dbeafe; font-size: 13px; }
+    .welcome-close { position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; color: #fff; background: rgba(2, 6, 23, .25); font-size: 19px; cursor: pointer; transition: background .18s var(--ease), transform .18s var(--ease); }
+    .welcome-close:hover { background: rgba(2, 6, 23, .55); transform: rotate(90deg); }
+    .welcome-body { padding: 24px clamp(20px, 4vw, 38px) 28px; }
+    .welcome-grid { display: grid; grid-template-columns: 1.35fr .65fr; gap: 16px; }
+    .welcome-block { padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--bg-main) 55%, var(--bg-card)); }
+    .welcome-block h3 { margin: 0 0 7px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-dark); }
+    [data-theme="dark"] .welcome-block h3 { color: #7dd3fc; }
+    .welcome-block p { margin: 0; color: var(--text-muted); font-size: 12.5px; }
+    .welcome-block ul { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 12.5px; }
+    .welcome-block li { margin: 4px 0; }
+    .welcome-block li strong { color: var(--text-main); }
+    .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+    .welcome-actions .btn { min-height: 42px; padding: 9px 18px; font-size: 13px; }
+    .welcome-note { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+    @keyframes fadeIn { from { opacity: 0; } }
+    @keyframes popIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+    /* Botones, tarjetas y navegación con profundidad */
+    .btn { transition: transform .16s var(--ease), box-shadow .16s var(--ease), border-color .16s var(--ease), background .16s var(--ease); }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, .1); }
+    .btn:active { transform: translateY(0) scale(.985); }
+    .btn-primary { border-color: transparent; background: var(--grad-brand); box-shadow: 0 8px 20px color-mix(in srgb, var(--primary-dark) 28%, transparent); }
+    .btn-primary:hover { background: var(--grad-brand); filter: brightness(1.07); }
+    .card { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
+    .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary) 42%, var(--border)); box-shadow: 0 14px 32px rgba(15, 23, 42, .09); }
+    .tech-card .tech-icon { background: var(--grad-cool); color: #fff; box-shadow: 0 8px 18px color-mix(in srgb, var(--teal) 30%, transparent); }
+    .section-icon { background: var(--grad-brand); color: #fff; box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 26%, transparent); }
+    .doc-section { transition: box-shadow .25s var(--ease), border-color .25s var(--ease); }
+    .doc-section:hover { border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); box-shadow: 0 14px 38px rgba(15, 23, 42, .07); }
+    .tree-nav a { transition: background .16s var(--ease), color .16s var(--ease), padding-left .16s var(--ease); }
+    .tree-nav a:hover { padding-left: 14px; }
+    .tree-nav a.active { box-shadow: inset 3px 0 0 var(--primary); }
+    .metric-card { transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease); }
+    .metric-card:hover { transform: translateY(-3px); }
+    .bar-fill { transform-origin: 0 50%; animation: growBar .9s var(--ease) both; }
+    @keyframes growBar { from { transform: scaleX(0); } }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+    .reveal.is-visible { opacity: 1; transform: none; }
+    .back-top { position: fixed; right: 18px; bottom: 18px; z-index: 45; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--border); border-radius: 50%; color: var(--text-main); background: var(--bg-card); box-shadow: var(--shadow); font-size: 17px; cursor: pointer; opacity: 0; pointer-events: none; transform: translateY(10px); transition: opacity .2s var(--ease), transform .2s var(--ease); }
+    .back-top.show { opacity: 1; pointer-events: auto; transform: none; }
+    body.present-mode .back-top { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
+    /* Contenedor de código estilo IDE / Dark+ */
+    .ide { overflow: hidden; margin-top: 14px; border: 1px solid #1e293b; border-radius: 13px; background: #0b1120; box-shadow: 0 18px 40px rgba(2, 6, 23, .28); }
+    .ide-head { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #1e293b; background: linear-gradient(180deg, #16233a, #101a2b); }
+    .ide-dots { display: flex; gap: 5px; }
+    .ide-dots i { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+    .ide-dots i:nth-child(2) { background: #f59e0b; }
+    .ide-dots i:nth-child(3) { background: #10b981; }
+    .ide-file { display: flex; align-items: center; gap: 7px; color: #cbd5e1; font: 11px var(--font-code); }
+    .ide-lang { padding: 2px 7px; border: 1px solid #1d4ed8; border-radius: 999px; color: #bfdbfe; background: #172554; font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+    .ide-copy { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 10px; border: 1px solid #334155; border-radius: 7px; color: #cbd5e1; background: #1e293b; font-size: 10px; font-weight: 750; cursor: pointer; transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease); }
+    .ide-copy:hover { border-color: #38bdf8; color: #e0f2fe; background: #24344d; }
+    .ide-copy.copied { border-color: #10b981; color: #a7f3d0; background: #052e22; }
+    .ide-body { overflow: auto; max-height: 360px; padding: 10px 0; }
+    .ide-line { display: grid; grid-template-columns: 46px minmax(0, 1fr); min-width: max-content; padding-right: 18px; font: 11.5px/1.7 var(--font-code); tab-size: 4; }
+    .ide-line:hover { background: rgba(56, 189, 248, .06); }
+    .ide-no { padding-right: 12px; color: #475569; text-align: right; user-select: none; }
+    .ide-code { color: #e2e8f0; white-space: pre; }
+    .tok-comment { color: #7f91a9; font-style: italic; }
+    .tok-string { color: #a7f3d0; }
+    .tok-keyword { color: #c4b5fd; font-weight: 700; }
+    .tok-number { color: #fdba74; }
+    .tok-builtin { color: #67e8f9; }
+    .tok-decorator { color: #f9a8d4; }
+    .tok-func { color: #93c5fd; }
+
+    /* Mapa conceptual */
+    .concept-map svg { min-width: 720px; max-height: 560px; }
+    .concept-map .cm-node rect { transition: filter .2s var(--ease); }
+    .concept-map .cm-node:hover rect { filter: brightness(1.06); }
+    @media (max-width: 800px) {
+      .welcome-grid { grid-template-columns: 1fr; }
+      .welcome-note { width: 100%; margin-left: 0; }
+      .welcome-top { padding-right: 34px; }
+    }
+    @media (max-width: 580px) {
+      .welcome-modal { padding: 10px; }
+      .welcome-card { max-height: 94vh; border-radius: 16px; }
+      .welcome-hero { padding: 22px 18px 20px; }
+      .welcome-logo { width: 68px; height: 68px; flex-basis: 68px; border-radius: 14px; }
+      .welcome-kicker { font-size: 9px; }
+      .welcome-body { padding: 18px; }
+      .welcome-actions .btn { flex: 1 1 100%; }
+      .ide-head { flex-wrap: wrap; }
+      .ide-copy { margin-left: 0; }
+      .toast-stack { right: 10px; bottom: 10px; width: calc(100vw - 20px); }
+      .back-top { right: 12px; bottom: 12px; }
+    }
+    /* Ajustes finos de composición */
+    .project-sheet > .card:nth-child(3) { align-self: start; }
+    @media print {
+      .read-progress, .toast-stack, .back-top, .welcome-modal { display: none !important; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
+  <!-- Modal de bienvenida: se abre al cargar y se reabre con «Acerca del proyecto».
+       Para cambiar el logo, edita el src de .welcome-logo img (por defecto Logo_USTA.png). -->
+  <div class="welcome-modal" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeSummary" aria-hidden="true">
+    <div class="welcome-card" role="document">
+      <button class="welcome-close" id="welcomeClose" type="button" aria-label="Cerrar presentación">×</button>
+      <div class="welcome-hero">
+        <div class="welcome-top">
+          <div class="welcome-logo" id="welcomeLogo">
+            <img src="Logo_USTA.png" alt="Logo de la Universidad Santo Tomás" onerror="this.closest('.welcome-logo').classList.add('is-missing')">
+            <span class="logo-fallback" aria-hidden="true">USTA</span>
+          </div>
+          <span class="welcome-kicker">Universidad Santo Tomás · Facultad de Estadística</span>
+        </div>
+        <h2 id="welcomeTitle">Modelo de aprendizaje automático para predecir tiempos de entrega y anticipar incumplimientos de SLA</h2>
+        <p>Maestría en Ciencia de Datos · Proyecto de grado · Bogotá D.C., 2026</p>
+      </div>
+      <div class="welcome-body">
+        <div class="welcome-grid">
+          <div class="welcome-block">
+            <h3>Resumen ejecutivo</h3>
+            <p id="welcomeSummary">El proyecto desarrolla y evalúa modelos supervisados que, en la primera salida a zona urbana (T₀), estiman las horas restantes hasta la entrega y la probabilidad de incumplir el SLA en la última milla de Bogotá. Con 3.063.315 guías (enero–agosto de 2026) se construyó una base reproducible por guía; como el 46,1 % ya estaba vencida antes de T₀, el modelado se concentra en las 1.553.980 guías con plazo vigente. LightGBM L1 estima las horas (MAE 6,21 h en la prueba de septiembre–octubre) y Random Forest ordena las alertas (21,4 % de los incumplimientos avisados con 500 alertas diarias).</p>
+          </div>
+          <div class="welcome-block">
+            <h3>Integrantes</h3>
+            <ul>
+              <li><strong>John Fernando Cruz Becerra</strong></li>
+              <li><strong>Oscar Javier Huertas Campo</strong></li>
+              <li><strong>Mauricio Alejandro Gaviria Alzate</strong></li>
+              <li><strong>Dirección / tutoría</strong><br>Iván Darío Ladino Vega</li>
+            </ul>
+          </div>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn btn-primary" id="welcomeStart" type="button">Explorar proyecto →</button>
+          <button class="btn btn-outline" id="welcomeNotebooks" type="button">Ver cuadernos</button>
+          <span class="welcome-note">Puedes reabrir esta ventana con «Acerca del proyecto».</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Navegación de la presentación">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">MDS</div>
+      <div><strong>Última milla · Bogotá</strong><small>Proyecto de grado · 2026</small></div>
+    </div>
+    <div class="tree-tools">
+      <button type="button" id="expandTree">Expandir árbol</button>
+      <button type="button" id="collapseTree">Colapsar árbol</button>
+    </div>
+    <nav class="tree-nav" id="treeNav">
+      <a href="#inicio">Portada</a>
+      <a href="#proyecto">01 · El proyecto en una mirada</a>
+      <details class="tree-branch" open>
+        <summary>Diseño del estudio</summary>
+        <div class="tree-children">
+          <a href="#tecnologia">02 · Tecnologías</a>
+          <a href="#arquitectura">03 · Organización de los datos</a>
+          <a href="#fuentes">04 · Fuentes y población</a>
+          <a href="#metodo">05 · Diseño de evaluación</a>
+          <a href="#pipeline">06 · Del dato a la decisión</a>
+        </div>
+      </details>
+      <details class="tree-branch" open>
+        <summary>Modelos y evaluación</summary>
+        <div class="tree-children">
+          <a href="#modelos-supervisados">07 · Métodos implementados</a>
+          <a href="#metricas">08 · Métricas de evaluación</a>
+          <a href="#tabla-validacion">09 · Resultados en validación</a>
+          <a href="#tabla-prueba">10 · Resultados en la prueba</a>
+          <a href="#sobreajuste">11 · Sobreajuste y subajuste</a>
+        </div>
+      </details>
+      <details class="tree-branch" open>
+        <summary>Hallazgos</summary>
+        <div class="tree-children">
+          <a href="#vencidas">12 · El plazo se pierde antes de T₀</a>
+          <a href="#resultados-reg">13 · Tiempo de entrega</a>
+          <a href="#resultados-clas">14 · Alertas de incumplimiento</a>
+          <a href="#sabado">15 · Sábado y sensibilidad</a>
+          <a href="#shap">16 · Interpretabilidad</a>
+          <a href="#clima">17 · Clima y espacio</a>
+          <a href="#cierre">18 · Conclusiones</a>
+        </div>
+      </details>
+      <details class="tree-branch">
+        <summary>Anexo</summary>
+        <div class="tree-children">
+          <a href="#notebooks">A · Cuadernos y scripts</a>
+        </div>
+      </details>
+    </nav>
+    <p class="nav-note">Usa «Modo exposición» para avanzar sección por sección con las flechas del teclado. La búsqueda localiza secciones, cifras o cuadernos.</p>
+  </aside>
+  <div class="mobile-scrim" id="mobileScrim"></div>
+  <header class="top-header">
+    <button class="btn menu-toggle" type="button" id="menuToggle" aria-label="Abrir navegación">☰</button>
+    <div class="search-wrap"><label class="sr-only" for="globalSearch">Buscar en la presentación</label><input id="globalSearch" type="search" placeholder="Buscar sección, cifra o cuaderno…"></div>
+    <div class="header-actions">
+      <button class="btn optional-action" type="button" id="collapseAll">Envolver paneles</button>
+      <button class="btn optional-action" type="button" id="expandAll">Desenvolver paneles</button>
+      <button class="btn btn-outline" type="button" id="aboutButton" title="Ver la presentación académica del proyecto">ⓘ Acerca del proyecto</button>
+      <button class="btn btn-primary" type="button" id="presentButton" title="Una sección por pantalla; flechas o barra espaciadora para avanzar, Esc para salir">▶ Modo exposición</button>
+      <button class="btn btn-outline" type="button" id="printButton">Imprimir / PDF</button>
+      <button class="btn" type="button" id="themeToggle" aria-label="Cambiar tema" title="Cambiar modo claro u oscuro">◐</button>
+    </div>
+  </header>
+  <div class="present-bar" id="presentBar" aria-hidden="true"><span id="presentCounter"></span><button type="button" id="presentPrev" aria-label="Sección anterior">‹</button><button type="button" id="presentNext" aria-label="Sección siguiente">›</button><button type="button" id="presentExit">Salir (Esc)</button></div>
+
+  <main>
+    <section class="hero-banner" id="inicio" aria-labelledby="mainTitle">
+      <div class="hero-top">
+        <span class="hero-tag">Universidad Santo Tomás · Facultad de Estadística</span>
+        <img class="hero-logo" src="Logo_USTA.png" alt="Logo de la Universidad Santo Tomás">
+      </div>
+      <h1 id="mainTitle">Modelo de aprendizaje automático para predecir tiempos de entrega y anticipar incumplimientos de SLA</h1>
+      <p class="hero-subtitle">Logística de última milla de una empresa de mensajería · Bogotá. Estimación de horas restantes y priorización de alertas en la primera salida a zona urbana (T₀).</p>
+      <p class="hero-authors"><strong>Maestría en Ciencia de Datos · Proyecto de grado</strong><br>Presentado por John Fernando Cruz Becerra · Oscar Javier Huertas Campo · Mauricio Alejandro Gaviria Alzate</p>
+      <div class="hero-metrics" aria-label="Indicadores clave del proyecto">
+        <button class="metric-card" type="button"><span class="metric-val">3,06 M</span><span class="metric-lbl">guías en la base (ene–ago 2026)</span><span class="kpi-tooltip"><strong>Base construida:</strong> 3.063.315 guías, una fila por guía, admitidas de enero a agosto de 2026.</span></button>
+        <button class="metric-card" type="button"><span class="metric-val">46,1 %</span><span class="metric-lbl">ya vencidas antes de T₀</span><span class="kpi-tooltip"><strong>Hallazgo principal:</strong> de las 2.961.120 guías con desenlace identificable, 1.365.180 ya habían superado su plazo al salir a reparto; el 99,95 % de ellas incumplió.</span></button>
+        <button class="metric-card" type="button"><span class="metric-val">6,21 h</span><span class="metric-lbl">MAE de LightGBM en la prueba</span><span class="kpi-tooltip"><strong>Prueba única sep–oct 2026</strong> (406.259 guías): 6,21 h frente a 6,38 h de la mediana histórica, la mejor referencia (−0,17 h; IC 95 % [−0,24; −0,11]).</span></button>
+        <button class="metric-card" type="button"><span class="metric-val">21,4 %</span><span class="metric-lbl">incumplimientos avisados con 500 alertas/día</span><span class="kpi-tooltip"><strong>Prueba única sep–oct 2026</strong> con Random Forest: exhaustividad 21,4 %, precisión 0,245 y F1 0,228 (prevalencia 7,54 %).</span></button>
+      </div>
+      <div class="cover-meta"><span>Bogotá D.C., Colombia · 2026</span><span>Prueba única ejecutada el 8 de noviembre de 2026</span></div>
+    </section>
+
+    <section class="doc-section" id="proyecto" data-summary="Resumen, pregunta central y objetivos del estudio en una sola lámina.">
+      <div class="section-header"><div class="section-icon">01</div><div class="section-title"><h2>El proyecto en una mirada</h2><p>Resumen, pregunta central y objetivos</p></div><span class="section-badge">Problema → propósito</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="project-sheet">
+          <div class="card">
+            <h3>Resumen del proyecto</h3>
+            <p>Este trabajo desarrolla y evalúa modelos de aprendizaje automático para estimar, en la primera salida a zona urbana (<strong>T₀</strong>), las horas que faltan para la entrega de las guías con destino Bogotá de una empresa de mensajería y la probabilidad de que incumplan su acuerdo de nivel de servicio (SLA). Con los registros de enero a agosto de 2026 se construyó una base de 3.063.315 guías, una fila por guía, con el plazo contado en días hábiles del calendario corporativo.</p>
+            <p style="margin-top:9px">El 46,1 % de las guías con desenlace identificable ya había superado su plazo antes de T₀; por eso, los modelos se entrenan y evalúan con las 1.553.980 guías que salen con plazo vigente (incumplimiento del 7,6 % en validación). Se compararon referencias sencillas, modelos lineales, Random Forest, XGBoost y LightGBM con validación temporal de origen móvil (abril a agosto), y la configuración elegida se evaluó una sola vez en septiembre y octubre de 2026, con intervalos de confianza por remuestreo de días. La evaluación es retrospectiva: no mide el efecto de usar el modelo en la operación.</p>
+            <div class="tag-row"><span class="tag">Unidad: guía</span><span class="tag">Corte: T₀</span><span class="tag">Desarrollo: ene–ago 2026</span><span class="tag">Validación: abr–ago (5 bloques)</span><span class="tag">Prueba única: sep–oct 2026</span></div>
+          </div>
+          <div class="question-card">
+            <h3>Pregunta central</h3>
+            <p>¿Con qué precisión pueden los modelos supervisados estimar en T₀ las horas restantes hasta la entrega y anticipar el incumplimiento del SLA, frente a referencias sencillas, y qué aporta el clima?</p>
+          </div>
+          <div class="card">
+            <h3>Objetivo general</h3>
+            <p>Desarrollar y validar un modelo de aprendizaje automático que, con registros históricos y variables de contexto urbano, prediga en la primera salida a zona urbana el tiempo de entrega de envíos de última milla en Bogotá y estime la probabilidad de incumplir el SLA; evaluar su desempeño e interpretar los resultados en clave operativa.</p>
+          </div>
+          <div class="card">
+            <h3>Objetivos específicos</h3>
+            <ol class="objective-list">
+              <li><strong>Caracterizar</strong> factores operativos, temporales, espaciales y contextuales del tiempo y del incumplimiento, informando tasas con denominador.</li>
+              <li><strong>Construir</strong> una base reproducible por guía, con controles de calidad, tratamiento de faltantes e ingeniería de características; integrar clima y, si existe cobertura, tráfico.</li>
+              <li><strong>Comparar regresores</strong> (lineal, Random Forest, XGBoost y LightGBM) mediante validación temporal y periodo posterior reservado.</li>
+              <li><strong>Comparar clasificadores</strong> (logística, Random Forest, XGBoost y LightGBM), considerando prevalencia, calibración y capacidad diaria de alertas.</li>
+              <li><strong>Interpretar</strong> el modelo seleccionado con SHAP e importancia por permutación, revisar estabilidad y traducir hallazgos a acciones operativas.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="diagram-wrap zoomable concept-map" role="button" tabindex="0" aria-label="Mapa conceptual del proyecto; clic para ampliar">
+          <span class="zoom-hint">🔍 Clic para ampliar</span>
+          <svg viewBox="0 0 900 540" role="img" aria-labelledby="mapTitle mapDesc">
+            <title id="mapTitle">Mapa conceptual del proyecto</title>
+            <desc id="mapDesc">El instante de decisión T₀ conecta cuatro conceptos: datos, métodos, evaluación y decisión operativa.</desc>
+            <defs>
+              <linearGradient id="cmCenter" x1="0" x2="1"><stop stop-color="#005a8c"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+              <marker id="cmArrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#38bdf8"/></marker>
+            </defs>
+            <g stroke="#38bdf8" stroke-width="2.5" fill="none" marker-end="url(#cmArrow)">
+              <path d="M330 255 C 315 220, 300 190, 300 140"/>
+              <path d="M570 255 C 585 220, 600 190, 600 140"/>
+              <path d="M330 285 C 315 330, 300 360, 300 400"/>
+              <path d="M570 285 C 585 330, 600 360, 600 400"/>
+            </g>
+            <g class="cm-node">
+              <rect x="70" y="52" width="230" height="88" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+              <text x="185" y="84" text-anchor="middle" fill="#1e3a8a" font-size="18" font-weight="800">Datos</text>
+              <text x="185" y="108" text-anchor="middle" fill="#475569" font-size="12">3,06 M guías · clima</text>
+              <text x="185" y="126" text-anchor="middle" fill="#475569" font-size="12">calendario hábil</text>
+            </g>
+            <g class="cm-node">
+              <rect x="600" y="52" width="230" height="88" rx="16" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+              <text x="715" y="84" text-anchor="middle" fill="#5b21b6" font-size="18" font-weight="800">Métodos</text>
+              <text x="715" y="108" text-anchor="middle" fill="#475569" font-size="12">LightGBM L1 · Random Forest</text>
+              <text x="715" y="126" text-anchor="middle" fill="#475569" font-size="12">20 configuraciones por ensamble</text>
+            </g>
+            <g class="cm-node">
+              <rect x="70" y="400" width="230" height="88" rx="16" fill="#ecfeff" stroke="#67e8f9" stroke-width="2"/>
+              <text x="185" y="432" text-anchor="middle" fill="#155e75" font-size="18" font-weight="800">Evaluación</text>
+              <text x="185" y="456" text-anchor="middle" fill="#475569" font-size="12">origen móvil abr–ago</text>
+              <text x="185" y="474" text-anchor="middle" fill="#475569" font-size="12">prueba única sep–oct</text>
+            </g>
+            <g class="cm-node">
+              <rect x="600" y="400" width="230" height="88" rx="16" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
+              <text x="715" y="432" text-anchor="middle" fill="#92400e" font-size="18" font-weight="800">Decisión</text>
+              <text x="715" y="456" text-anchor="middle" fill="#475569" font-size="12">500 alertas por día</text>
+              <text x="715" y="474" text-anchor="middle" fill="#475569" font-size="12">cola lenta con regla aparte</text>
+            </g>
+            <rect x="330" y="225" width="240" height="90" rx="20" fill="url(#cmCenter)"/>
+            <text x="450" y="258" text-anchor="middle" fill="#fff" font-size="19" font-weight="800">Predicción en T₀</text>
+            <text x="450" y="282" text-anchor="middle" fill="#dbeafe" font-size="12">horas restantes · riesgo de SLA</text>
+            <text x="450" y="300" text-anchor="middle" fill="#bfdbfe" font-size="11">una fila por guía</text>
+          </svg>
+        </div>
+      </div><div class="section-summary">Resumen del estudio · pregunta central · objetivo general · cinco objetivos específicos.</div>
+    </section>
+
+    <section class="doc-section" id="tecnologia" data-summary="Databricks, DuckDB sobre Parquet, pandas, scikit-learn, XGBoost, LightGBM, SHAP y clima de Open-Meteo.">
+      <div class="section-header"><div class="section-icon">02</div><div class="section-title"><h2>Tecnologías y herramientas</h2><p>Qué aporta cada pieza al flujo de trabajo</p></div><span class="section-badge">Plataforma + métodos</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <p class="lead">El proyecto se ejecutó en cuadernos de Databricks con Python. Los datos se guardaron en Parquet y se consultaron con DuckDB; el código está versionado en un repositorio Git del equipo.</p>
+        <div class="grid-4">
+          <article class="card tech-card"><span class="tech-icon">DB</span><h3>Databricks + DuckDB</h3><p>Cuadernos de trabajo y almacenamiento en un Volume; consultas SQL con DuckDB sobre archivos Parquet comprimidos.</p></article>
+          <article class="card tech-card"><span class="tech-icon">Py</span><h3>pandas y NumPy</h3><p>Limpieza, transformación, cálculo del SLA en días hábiles, construcción de la base por guía e ingeniería de variables.</p></article>
+          <article class="card tech-card"><span class="tech-icon">ML</span><h3>scikit-learn, XGBoost, LightGBM</h3><p>Referencias, regresión lineal y logística, Random Forest y ensambles de boosting; validación de origen móvil y métricas.</p></article>
+          <article class="card tech-card"><span class="tech-icon">↗</span><h3>SHAP, Moran y Open-Meteo</h3><p>SHAP e importancia por permutación para interpretar; I de Moran para los residuos por zona; clima histórico de Open-Meteo en diez puntos de Bogotá.</p></article>
+        </div>
+        <div class="accordion-group" style="margin-top:14px">
+          <details class="accordion-item"><summary>¿Qué significa «una fila por guía»?</summary><div class="accordion-content"><p>Es la granularidad analítica: los eventos operativos se consolidan en una observación por envío. Las variables de entrada deben estar disponibles en T₀ para no usar información futura.</p></div></details>
+          <details class="accordion-item"><summary>¿Por qué dos tareas de modelado?</summary><div class="accordion-content"><p><strong>Regresión:</strong> estima las horas restantes hasta la entrega. <strong>Clasificación:</strong> estima el riesgo de superar el SLA para ordenar alertas. Responden a decisiones distintas y se evalúan con métricas distintas.</p></div></details>
+          <details class="accordion-item"><summary>¿Cómo se protegen los datos personales?</summary><div class="accordion-content"><p>Los identificadores de guía se seudonimizan (MD5 con sal; el cuaderno 0500 deja preparado el paso a HMAC-SHA256 antes de compartir cualquier tabla por guía), en línea con la Ley 1581 de 2012.</p></div></details>
+        </div>
+      </div><div class="section-summary">Databricks + DuckDB · pandas · scikit-learn, XGBoost, LightGBM · SHAP · Moran · Open-Meteo.</div>
+    </section>
+
+    <section class="doc-section" id="arquitectura" data-summary="Organización por capas de los cuadernos: extracción, base por guía y modelado.">
+      <div class="section-header"><div class="section-icon">03</div><div class="section-title"><h2>Organización de los datos por capas</h2><p>De los registros operativos a la base por guía y a los modelos</p></div><span class="section-badge">Bronze → Silver → Gold</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <p class="lead">Ordenamos los cuadernos en tres capas, al estilo de la arquitectura medallón: extracción fiel (0100–0160), limpieza y base por guía (0300–0350) y modelado y evaluación (0411–0440).</p>
+        <div class="diagram-wrap zoomable" role="button" tabindex="0" aria-label="Diagrama de las capas de datos; clic para ampliar">
+          <span class="zoom-hint">🔍 Clic para ampliar</span>
+          <svg viewBox="0 0 1000 380" role="img" aria-labelledby="medalTitle medalDesc">
+            <title id="medalTitle">Capas de datos del proyecto</title><desc id="medalDesc">Registros y clima pasan por las capas Bronze, Silver y Gold hasta las predicciones, con controles transversales.</desc>
+            <defs><linearGradient id="goldGrad" x1="0" x2="1"><stop stop-color="#0072b1"/><stop offset="1" stop-color="#00b0f0"/></linearGradient><marker id="arrowM" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#0072b1"/></marker></defs>
+            <rect x="18" y="106" width="188" height="130" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/><text x="112" y="139" text-anchor="middle" fill="#1e3a8a" font-size="21" font-weight="800">Fuentes</text><text x="112" y="169" text-anchor="middle" fill="#334155" font-size="14">Operación · guías</text><text x="112" y="191" text-anchor="middle" fill="#334155" font-size="14">Clima (Open-Meteo)</text><text x="112" y="215" text-anchor="middle" fill="#64748b" font-size="12">Calendario hábil</text>
+            <path d="M210 171 H255" stroke="#0072b1" stroke-width="4" marker-end="url(#arrowM)"/>
+            <rect x="264" y="82" width="205" height="178" rx="18" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/><text x="366" y="116" text-anchor="middle" fill="#334155" font-size="22" font-weight="800">BRONZE</text><text x="366" y="148" text-anchor="middle" fill="#475569" font-size="14">Extracción fiel</text><text x="366" y="174" text-anchor="middle" fill="#475569" font-size="14">Procesos 5, 6 y 9</text><text x="366" y="205" text-anchor="middle" fill="#64748b" font-size="12">0100 · 0110 · 0150</text><text x="366" y="226" text-anchor="middle" fill="#64748b" font-size="12">Seudonimización</text>
+            <path d="M474 171 H520" stroke="#0072b1" stroke-width="4" marker-end="url(#arrowM)"/>
+            <rect x="529" y="66" width="210" height="210" rx="18" fill="#e6f7fd" stroke="#38bdf8" stroke-width="2"/><text x="634" y="101" text-anchor="middle" fill="#005a8c" font-size="22" font-weight="800">SILVER</text><text x="634" y="134" text-anchor="middle" fill="#334155" font-size="14">Limpieza y alineación</text><text x="634" y="160" text-anchor="middle" fill="#334155" font-size="14">SLA en días hábiles</text><text x="634" y="186" text-anchor="middle" fill="#334155" font-size="14">Base por guía · T₀</text><text x="634" y="220" text-anchor="middle" fill="#64748b" font-size="12">0160 · 0300 · 0305 · 0330</text><text x="634" y="242" text-anchor="middle" fill="#64748b" font-size="12">Auditorías 0340–0350</text>
+            <path d="M744 171 H787" stroke="#0072b1" stroke-width="4" marker-end="url(#arrowM)"/>
+            <rect x="796" y="82" width="187" height="178" rx="18" fill="url(#goldGrad)"/><text x="889" y="116" text-anchor="middle" fill="#fff" font-size="22" font-weight="800">GOLD</text><text x="889" y="148" text-anchor="middle" fill="#fff" font-size="14">Bloques temporales</text><text x="889" y="174" text-anchor="middle" fill="#fff" font-size="14">Modelos y métricas</text><text x="889" y="205" text-anchor="middle" fill="#e0f2fe" font-size="12">0411–0418 · prueba</text><text x="889" y="226" text-anchor="middle" fill="#e0f2fe" font-size="12">0420 · 0430 · 0440</text>
+            <path d="M284 312 H958" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 6"/><rect x="398" y="292" width="450" height="40" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="623" y="317" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">Transversal: privacidad · calendario hábil · validación temporal · reproducibilidad</text>
+          </svg>
+        </div>
+        <div class="grid-3" style="margin-top:14px">
+          <article class="card"><h3>Bronze</h3><p>Extracción mensual de las guías y de los procesos 5, 6 y 9 (entrada a bodega y salida a reparto), más clima horario. Se conserva tal cual llega.</p></article>
+          <article class="card"><h3>Silver</h3><p>Limpieza, hora local, T₀ = primera salida a zona urbana posterior a la admisión, vencimiento del SLA en días hábiles y controles de integridad (3.063.315 filas únicas).</p></article>
+          <article class="card"><h3>Gold</h3><p>Particiones de origen móvil, modelos, decisión registrada, prueba única, interpretabilidad y diagnóstico espacial.</p></article>
+        </div>
+      </div><div class="section-summary">Fuentes → Bronze (extracción) → Silver (base por guía) → Gold (modelos y decisiones).</div>
+    </section>
+
+    <section class="doc-section" id="fuentes" data-summary="Operación logística, clima y calendario; el tráfico no se incorporó por falta de una fuente retrospectiva.">
+      <div class="section-header"><div class="section-icon">04</div><div class="section-title"><h2>Fuentes de información y población</h2><p>Qué entra al análisis y qué queda fuera</p></div><span class="section-badge">Contexto y cobertura</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <ul class="source-list">
+          <li><span class="source-symbol">▦</span><span><b>Registros de guías y operación</b><br>Admisión, entrada a bodega (procesos 5 y 6), salida a reparto (proceso 9) y entrega, para reconstruir tiempos, SLA y T₀.</span></li>
+          <li><span class="source-symbol">☁</span><span><b>Clima retrospectivo (Open-Meteo)</b><br>Promedio de diez puntos de Bogotá, solo con horas anteriores a T₀: lluvia de la hora anterior y acumulada a 3, 24 y 72 h, temperatura y humedad. Cobertura completa.</span></li>
+          <li><span class="source-symbol">◷</span><span><b>Calendario corporativo</b><br>Plazos del SLA en días hábiles; el vencimiento es el fin del n-ésimo día hábil sin contar el de admisión.</span></li>
+          <li><span class="source-symbol">⌖</span><span><b>Ubicación de zonas</b><br>Asignación de zonas urbanas a UPZ y localidades para el diagnóstico espacial (entre 50 % y 58 % de las guías).</span></li>
+        </ul>
+        <div class="grid-3" style="margin-top:14px">
+          <article class="card"><h3>3.063.315</h3><p>Guías en la base (enero–agosto de 2026), una fila por guía.</p></article>
+          <article class="card"><h3>1.553.980</h3><p>Guías que salen con plazo vigente en T₀: población de entrenamiento y evaluación.</p></article>
+          <article class="card"><h3>46,1 %</h3><p>De las guías con desenlace identificable ya estaba vencido antes de T₀; para ellas una alerta ya no anticipa nada.</p></article>
+        </div>
+        <div class="callout info" style="margin-top:14px"><strong>Tráfico.</strong><p>El objetivo lo contemplaba si existía una fuente con cobertura retrospectiva; no se encontró, por lo que el tráfico no se incorporó.</p></div>
+      </div><div class="section-summary">Operación + clima + calendario hábil + ubicación parcial de zonas · sin tráfico por falta de fuente retrospectiva.</div>
+    </section>
+
+    <section class="doc-section" id="metodo" data-summary="T₀, elegibilidad, validación temporal de origen móvil abril–agosto y una única prueba en septiembre–octubre.">
+      <div class="section-header"><div class="section-icon">05</div><div class="section-title"><h2>Diseño de evaluación: una predicción honesta en el tiempo</h2><p>Separar lo que el modelo podría saber de lo que solo ocurre después</p></div><span class="section-badge">Prevención de fuga</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="flow-vertical">
+          <div class="flow-node"><strong>1 · Fijar el instante de decisión T₀</strong><span>Primera salida del envío a zona urbana posterior a la admisión.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>2 · Definir la población</strong><span>Guías con el plazo aún vigente al salir; las vencidas antes de T₀ se reportan aparte.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>3 · Construir predictores disponibles en T₀</strong><span>Margen de SLA, día y franja, categoría de zona e historias por zona, franja y cliente calculadas solo con el pasado.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>4 · Validar por tiempo (origen móvil)</strong><span>Cinco bloques mensuales de abril a agosto (118 días; 966.041 guías en clasificación).</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>5 · Registrar la decisión</strong><span>Random Forest para alertas, LightGBM L1 para horas y regla de 500 alertas por día, fijados antes de abrir la prueba.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>6 · Prueba única · septiembre–octubre 2026</strong><span>Ejecutada una sola vez el 8 de noviembre de 2026: 54 días, 409.137 guías; IC 95 % por remuestreo de días.</span></div>
+        </div>
+        <div class="callout success" style="margin-top:15px"><strong>Por qué importa.</strong><p>Una partición aleatoria mezclaría semanas futuras y pasadas. La validación temporal reproduce la situación real: predecir sobre semanas que el modelo no ha visto.</p></div>
+      </div><div class="section-summary">T₀ → población con plazo vigente → variables disponibles → origen móvil abr–ago → decisión registrada → prueba única sep–oct.</div>
+    </section>
+
+    <section class="doc-section" id="pipeline" data-summary="Flujo desde los registros hasta la regresión, la clasificación y la lectura operativa.">
+      <div class="section-header"><div class="section-icon">06</div><div class="section-title"><h2>Del dato a la decisión operativa</h2><p>Mapa del ciclo analítico</p></div><span class="section-badge">Flujo de punta a punta</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="diagram-wrap zoomable" role="button" tabindex="0" aria-label="Diagrama de flujo del proyecto; clic para ampliar">
+          <span class="zoom-hint">🔍 Clic para ampliar</span>
+          <svg viewBox="0 0 900 570" role="img" aria-labelledby="flowTitle flowDesc">
+            <title id="flowTitle">Proceso de modelado de entrega y SLA</title><desc id="flowDesc">Registros, calidad y plazos, base por guía en T0, dos modelos, evaluación temporal y lectura operativa.</desc>
+            <defs><marker id="flowArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#0072b1"/></marker></defs>
+            <g fill="#e6f7fd" stroke="#38bdf8" stroke-width="2">
+              <rect x="250" y="20" width="400" height="58" rx="15"/><rect x="250" y="108" width="400" height="58" rx="15"/><rect x="250" y="196" width="400" height="58" rx="15"/>
+              <rect x="60" y="306" width="320" height="72" rx="15"/><rect x="520" y="306" width="320" height="72" rx="15"/>
+              <rect x="250" y="414" width="400" height="58" rx="15"/><rect x="250" y="502" width="400" height="52" rx="15"/>
+            </g>
+            <g fill="#0f172a" font-size="16" font-weight="800" text-anchor="middle">
+              <text x="450" y="55">Registros operativos + clima</text><text x="450" y="143">Calidad, plazos y calendario hábil</text><text x="450" y="231">Base por guía · información hasta T₀</text>
+              <text x="220" y="337">REGRESIÓN</text><text x="220" y="359" font-size="13" font-weight="500">Horas restantes · LightGBM L1</text>
+              <text x="680" y="337">CLASIFICACIÓN</text><text x="680" y="359" font-size="13" font-weight="500">Riesgo SLA · Random Forest</text>
+              <text x="450" y="449">Validación temporal + prueba única</text><text x="450" y="534">Interpretar y priorizar alertas</text>
+            </g>
+            <g fill="none" stroke="#0072b1" stroke-width="3">
+              <path d="M450 80 V101" marker-end="url(#flowArrow)"/><path d="M450 168 V189" marker-end="url(#flowArrow)"/><path d="M450 256 V278 H220 V299" marker-end="url(#flowArrow)"/><path d="M450 278 H680 V299" marker-end="url(#flowArrow)"/>
+              <path d="M220 381 V394 H680 V381"/><path d="M450 394 V407" marker-end="url(#flowArrow)"/><path d="M450 474 V495" marker-end="url(#flowArrow)"/>
+            </g>
+            <text x="455" y="292" fill="#64748b" font-size="12">guías con plazo vigente en T₀</text>
+          </svg>
+        </div>
+      </div><div class="section-summary">Datos y reglas → base por guía → dos objetivos predictivos → evaluación temporal → lectura operativa.</div>
+    </section>
+
+    <section class="doc-section" id="modelos-supervisados" data-summary="Referencias, regresión lineal y logística, Random Forest, XGBoost y LightGBM con búsqueda de 20 configuraciones.">
+      <div class="section-header"><div class="section-icon">07</div><div class="section-title"><h2>Métodos supervisados implementados</h2><p>Dos tareas predictivas sobre variables disponibles en T₀</p></div><span class="section-badge">Regresión + clasificación</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <p class="lead">Todos los modelos usan la misma población, las mismas variables y los mismos bloques temporales. Las referencias y los modelos lineales sirven de piso; los ensambles se comparan contra ellos con intervalos por remuestreo de días.</p>
+        <div class="grid-3">
+          <article class="card"><h3>Referencias sencillas</h3><p>Media y mediana histórica por categoría de zona y franja (horas); tasa histórica, menor margen en T₀ y constante (riesgo). La mediana histórica resultó la referencia más exigente.</p><div class="tag-row"><span class="tag">Piso de comparación</span><a class="tag" href="Scripts/visor_notebook.html?script=0412_Modelos_Base_2.py">Ver cuaderno</a></div></article>
+          <article class="card"><h3>Regresión lineal y por cuantil</h3><p>La lineal estima la media de las horas; la regresión por cuantil 0,5 estima la mediana, como LightGBM L1. Validación: MAE 7,77 h y 6,77 h.</p><div class="tag-row"><span class="tag">Objetivo continuo</span><a class="tag" href="Scripts/visor_notebook.html?script=0412_Modelos_Base_2.py">Ver cuaderno</a></div></article>
+          <article class="card"><h3>Regresión logística</h3><p>Probabilidad de incumplir el SLA con las mismas variables. Validación: AP 0,275 y 23,3 % de incumplimientos detectados con 500 alertas diarias.</p><div class="tag-row"><span class="tag">Objetivo binario</span><a class="tag" href="Scripts/visor_notebook.html?script=0412_Modelos_Base_2.py">Ver cuaderno</a></div></article>
+          <article class="card"><h3>Random Forest · elegido para alertas</h3><p>Búsqueda sobre número y profundidad de árboles, tamaño mínimo de hoja, variables por división y fracción de filas. Validación: AP 0,315, la mejor.</p><div class="tag-row"><span class="tag">20 configuraciones</span><a class="tag" href="Scripts/visor_notebook.html?script=0413_RandomForest_2.py">Ver cuaderno</a></div></article>
+          <article class="card"><h3>XGBoost</h3><p>Tasa de aprendizaje, profundidad, peso mínimo de hoja, muestreo de filas y columnas, regularización L2 y pérdida (L2, L1 o Huber). Validación: MAE 6,60 h y AP 0,304.</p><div class="tag-row"><span class="tag">20 configuraciones</span><a class="tag" href="Scripts/visor_notebook.html?script=0414_XGBoost_2.py">Ver cuaderno</a></div></article>
+          <article class="card"><h3>LightGBM · elegido para horas</h3><p>Hojas, mínimo por hoja, submuestreo, regularización y pérdida. Con pérdida L1 tuvo el menor MAE en validación (6,56 h).</p><div class="tag-row"><span class="tag">20 configuraciones</span><a class="tag" href="Scripts/visor_notebook.html?script=0415_LightGBM_2.py">Ver cuaderno</a></div></article>
+        </div>
+        <div class="callout info" style="margin-top:14px"><strong>Cómo se entrenan.</strong><p>Búsqueda aleatoria de 20 configuraciones por ensamble, con semilla registrada. Cada prueba se entrena con una submuestra de hasta 300.000 guías y se evalúa sobre el bloque de validación completo; los finalistas se reentrenan con todo el entrenamiento. En regresión, L1 fue la mejor pérdida tanto en XGBoost como en LightGBM.</p></div>
+      </div><div class="section-summary">Referencias · lineal, cuantil y logística · Random Forest · XGBoost · LightGBM · 20 configuraciones por ensamble.</div>
+    </section>
+
+    <section class="doc-section" id="metricas" data-summary="MAE, AP frente a prevalencia, Brier, exhaustividad y precisión con capacidad fija, IC por remuestreo de días.">
+      <div class="section-header"><div class="section-icon">08</div><div class="section-title"><h2>Métricas de evaluación</h2><p>Qué se mide y cómo se lee antes de ver los resultados</p></div><span class="section-badge">Evaluación</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Qué se vigila</th><th>Métrica</th><th>Cómo se lee aquí</th></tr></thead>
+          <tbody>
+            <tr><td>Error de tiempo</td><td><strong>MAE</strong> (horas)</td><td>Promedio del error absoluto, en horas. Se complementa con el error absoluto mediano y la cola (10 % más lento).</td></tr>
+            <tr><td>Ordenamiento del riesgo</td><td><strong>Precisión promedio (AP)</strong></td><td>Con clases desbalanceadas, un modelo sin capacidad queda en la prevalencia (0,075).</td></tr>
+            <tr><td>Calidad de la probabilidad</td><td><strong>Brier</strong>, pérdida logarítmica y calibración</td><td>La calibración isotónica no mejoró en validación; el Random Forest se dejó sin calibrar.</td></tr>
+            <tr><td>Uso operativo</td><td><strong>Exhaustividad y precisión con 500 alertas/día</strong></td><td>Fija la carga diaria y mide qué parte de los incumplimientos se avisa y cuántas alertas aciertan.</td></tr>
+            <tr><td>Incertidumbre</td><td><strong>IC 95 % por remuestreo de días</strong></td><td>Respeta que las guías de un mismo día no son independientes.</td></tr>
+            <tr><td>Fuga de información</td><td><strong>Variables disponibles en T₀</strong></td><td>Las historias se calculan solo con el pasado; los reintentos, posteriores a T₀, no entran al modelo.</td></tr>
+          </tbody>
+        </table></div>
+      </div><div class="section-summary">MAE · AP frente a prevalencia · Brier y calibración · alertas con capacidad fija · IC por días · sin fuga.</div>
+    </section>
+
+    <section class="doc-section" id="tabla-validacion" data-summary="Validación abril–agosto: LightGBM MAE 6,56 h; Random Forest AP 0,315; H1 se sostiene en las dos tareas.">
+      <div class="section-header"><div class="section-icon">09</div><div class="section-title"><h2>Resultados en validación (abril a agosto)</h2><p>Cinco bloques de origen móvil · 966.041 guías en clasificación y 958.475 en regresión</p></div><span class="section-badge">Validación</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Modelo</th><th>Regresión: MAE (h)</th><th>Clasificación: AP</th><th>Nota</th></tr></thead>
+          <tbody>
+            <tr><td>Constante (prevalencia del entrenamiento)</td><td>—</td><td>0,075</td><td>Prevalencia de validación 0,076</td></tr>
+            <tr><td>Media histórica por categoría de zona y franja</td><td>7,89</td><td>—</td><td></td></tr>
+            <tr><td>Mediana histórica por categoría de zona y franja</td><td>6,81</td><td>—</td><td>Estima la mediana</td></tr>
+            <tr><td>Tasa histórica de incumplimiento</td><td>—</td><td>0,194</td><td></td></tr>
+            <tr><td>Menor margen de SLA en T₀</td><td>—</td><td>0,125</td><td></td></tr>
+            <tr><td>Lineal / logística</td><td>7,77</td><td>0,275</td><td></td></tr>
+            <tr><td>Lineal por cuantil 0,5</td><td>6,77</td><td>—</td><td>Estima la mediana</td></tr>
+            <tr><td>Random Forest</td><td>7,51</td><td><strong>0,315</strong></td><td>AUC 0,723; Brier 0,0621</td></tr>
+            <tr><td>XGBoost</td><td>6,60</td><td>0,304</td><td>Regresión con objetivo L1</td></tr>
+            <tr><td>LightGBM</td><td><strong>6,56</strong></td><td>0,295</td><td>Regresión con objetivo L1</td></tr>
+          </tbody>
+        </table></div>
+        <h3 style="margin-top:18px">H1 en validación: ensamble menos lineal (IC 95 %, 118 días)</h3>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Comparación</th><th>Métrica</th><th>Diferencia [IC 95 %]</th></tr></thead>
+          <tbody>
+            <tr><td>Random Forest − logística</td><td>AP</td><td>+0,040 [0,026; 0,056]</td></tr>
+            <tr><td>Random Forest − logística, 500 alertas/día</td><td>Exhaustividad (puntos)</td><td>+3,5 [1,9; 5,1]</td></tr>
+            <tr><td>LightGBM − lineal</td><td>MAE (h)</td><td>−1,21 [−1,32; −1,10]</td></tr>
+            <tr><td>LightGBM − mediana histórica</td><td>MAE (h)</td><td>−0,24 [−0,28; −0,21]</td></tr>
+            <tr><td>LightGBM − lineal por cuantil 0,5</td><td>MAE (h)</td><td>−0,21 [−0,24; −0,18]</td></tr>
+          </tbody>
+        </table></div>
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card"><h3>Decisión registrada</h3><p><strong>Random Forest</strong> para las alertas (mejor AP y mejor exhaustividad con 500 alertas: 26,8 % frente a 23,3 % de la logística) y <strong>LightGBM L1</strong> para las horas. Sin clima y sin calibración isotónica.</p></article>
+          <article class="card"><h3>Lectura</h3><p>Gran parte de la ventaja de LightGBM sobre el modelo lineal se debe a que estima la mediana; frente a referencias que también la estiman, la ventaja baja a unos 0,2 h, pero se mantiene.</p></article>
+        </div>
+      </div><div class="section-summary">Validación: LightGBM 6,56 h · Random Forest AP 0,315 · H1 se sostiene en ambas tareas.</div>
+    </section>
+
+    <section class="doc-section" id="tabla-prueba" data-summary="Prueba única sep–oct: LightGBM 6,21 h frente a 6,38 h; Random Forest AP 0,267; 21,4 % con 500 alertas y precisión 0,245.">
+      <div class="section-header"><div class="section-icon">10</div><div class="section-title"><h2>Resultados en la prueba única (septiembre y octubre)</h2><p>54 días · 406.259 guías en regresión y 409.137 en clasificación (prevalencia 7,54 %)</p></div><span class="section-badge">Prueba</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-2">
+          <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>Regresión</th><th>MAE (h)</th><th>Error mediano (h)</th></tr></thead>
+            <tbody>
+              <tr><td>Media histórica zona × franja</td><td>7,73</td><td>4,34</td></tr>
+              <tr><td>Mediana histórica zona × franja</td><td>6,38</td><td>2,69</td></tr>
+              <tr><td>Regresión lineal</td><td>8,11</td><td>4,26</td></tr>
+              <tr><td>Lineal por cuantil 0,5</td><td>6,41</td><td>2,64</td></tr>
+              <tr><td><strong>LightGBM L1 (elegido)</strong></td><td><strong>6,21</strong></td><td><strong>2,52</strong></td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>Clasificación</th><th>AP</th><th>AUC</th><th>Brier</th></tr></thead>
+            <tbody>
+              <tr><td>Constante</td><td>0,075</td><td>0,500</td><td>0,0697</td></tr>
+              <tr><td>Tasa histórica zona × franja</td><td>0,149</td><td>0,596</td><td>0,0663</td></tr>
+              <tr><td>Menor margen en T₀</td><td>0,118</td><td>0,588</td><td>0,1320</td></tr>
+              <tr><td>Regresión logística</td><td>0,243</td><td>0,691</td><td>0,0642</td></tr>
+              <tr><td><strong>Random Forest (elegido)</strong></td><td><strong>0,267</strong></td><td><strong>0,695</strong></td><td><strong>0,0639</strong></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <h3 style="margin-top:18px">H1 en la prueba (IC 95 % por remuestreo de 54 días)</h3>
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Comparación</th><th>Métrica</th><th>Diferencia [IC 95 %]</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr><td>LightGBM − lineal</td><td>MAE (h)</td><td>−1,90 [−2,14; −1,67]</td><td>H1 se sostiene</td></tr>
+            <tr><td>LightGBM − mediana histórica</td><td>MAE (h)</td><td>−0,17 [−0,24; −0,11]</td><td>Supera a la mejor referencia</td></tr>
+            <tr><td>LightGBM − lineal por cuantil 0,5</td><td>MAE (h)</td><td>−0,20 [−0,27; −0,15]</td><td>Supera a la referencia</td></tr>
+            <tr><td>Random Forest − logística</td><td>AP</td><td>+0,024 [0,012; 0,036]</td><td>H1 se sostiene</td></tr>
+            <tr><td>Random Forest − logística, 500 alertas/día</td><td>Exhaustividad (puntos)</td><td>+1,3 [0,9; 1,7]</td><td>Favorece al Random Forest</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout info" style="margin-top:14px"><strong>Con 500 alertas por día (Random Forest).</strong><p>Exhaustividad 21,4 %, precisión 0,245 y F1 0,228: 6.605 incumplimientos avisados, 20.395 falsas alarmas y 24.225 incumplimientos sin aviso. La logística logró 20,1 % y 0,230 (F1 0,215); la diferencia equivale a 396 incumplimientos más avisados en los 54 días, unos 7 por día.</p></div>
+      </div><div class="section-summary">Prueba sep–oct: LightGBM 6,21 h · Random Forest AP 0,267 · 21,4 % y 0,245 con 500 alertas/día.</div>
+    </section>
+
+    <section class="doc-section" id="sobreajuste" data-summary="Origen móvil, búsqueda acotada, regularización y prueba única: el desempeño se sostuvo fuera del periodo de selección.">
+      <div class="section-header"><div class="section-icon">11</div><div class="section-title"><h2>Control de sobreajuste y subajuste</h2><p>Qué se hizo y qué muestra la prueba única</p></div><span class="section-badge">Generalización temporal</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="flow-vertical">
+          <div class="flow-node"><strong>1 · Corte de información en T₀</strong><span>Solo variables disponibles al salir a zona; historias calculadas con el pasado.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>2 · Validación de origen móvil</strong><span>Entrenar con lo anterior y medir en el mes siguiente, cinco veces (abril a agosto).</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>3 · Búsqueda acotada</strong><span>20 configuraciones aleatorias por ensamble; submuestra de hasta 300.000 guías para buscar.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>4 · Limitar complejidad</strong><span>Profundidad y hojas, mínimos por hoja, submuestreo y regularización L2 según el algoritmo.</span></div><div class="flow-arrow">↓</div>
+          <div class="flow-node"><strong>5 · Prueba única</strong><span>Decisión registrada antes de abrir septiembre y octubre; la prueba no se usó para ajustar.</span></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card"><h3>Qué dice la evidencia</h3><p>Fuera del periodo de selección, el modelo siguió superando a las referencias: LightGBM pasó de 6,56 h en validación a 6,21 h en la prueba, y el Random Forest de AP 0,315 a 0,267, aún por encima de la logística (0,243). La ventaja en clasificación se redujo y se concentró en septiembre (AP 0,279 frente a 0,234; en octubre 0,261 frente a 0,252).</p></article>
+          <article class="card"><h3>Optimismo de la validación</h3><p>La configuración se eligió con los mismos cinco bloques en los que se reporta la validación, y las referencias no tuvieron esa ventaja; por eso las cifras de validación de los ensambles son algo optimistas. La prueba única es la cifra que se reporta como resultado.</p></article>
+        </div>
+      </div><div class="section-summary">Corte T₀ · origen móvil · búsqueda acotada · regularización · prueba única: el desempeño se sostuvo, con menor ventaja en clasificación.</div>
+    </section>
+
+    <section class="doc-section" id="vencidas" data-summary="El 46,1 % de las guías ya estaba vencido antes de T₀; con margen en T₀ el incumplimiento es del 7,2 %.">
+      <div class="section-header"><div class="section-icon">12</div><div class="section-title"><h2>Hallazgo 1 · el plazo se pierde antes de la última milla</h2><p>Dónde se decide el incumplimiento</p></div><span class="section-badge">SLA en días hábiles</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-3">
+          <article class="card"><div class="metric-caption">Incumplimiento total</div><div class="metric-large">49,9 %</div><p>De las guías con desenlace identificable, con la regla adoptada.</p></article>
+          <article class="card"><div class="metric-caption">Vencidas antes de T₀</div><div class="metric-large">46,1 %</div><p>1.365.180 guías; el 99,95 % de ellas incumplió.</p></article>
+          <article class="card"><div class="metric-caption">Con margen en T₀</div><div class="metric-large">7,2 %</div><p>Incumplimiento de la cohorte que todavía puede salvarse (1.595.940 guías).</p></article>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card"><h3>Por qué</h3><p>El 83 % de las guías tiene un SLA de un día hábil, y en ese grupo la mediana entre la admisión y T₀ es de 37,9 horas. Contado desde T₀, el incumplimiento sería solo del 2,6 %.</p></article>
+          <article class="card"><h3>Dónde</h3><p>En las guías de origen Bogotá vencidas, la mediana entre admisión y bodega fue de 82 h (5 h en las que llegaron con margen). En las de otras ciudades, el plazo se pierde en los dos tramos (24 h hasta la bodega y 41 h de la bodega a T₀).</p></article>
+        </div>
+        <div class="callout info" style="margin-top:14px"><strong>Consecuencia para el modelo.</strong><p>Una alerta en T₀ ya no anticipa nada en las guías vencidas; por eso los modelos se entrenan y evalúan con las que salen con plazo vigente, y las vencidas se reportan aparte.</p></div>
+      </div><div class="section-summary">49,9 % incumple · 46,1 % ya vencido antes de T₀ · 7,2 % en la cohorte con margen.</div>
+    </section>
+
+    <section class="doc-section" id="resultados-reg" data-summary="LightGBM: MAE 6,21 h en la prueba frente a 6,38 h de la mediana histórica; error mediano 2,52 h; cola de 36,1 h.">
+      <div class="section-header"><div class="section-icon">13</div><div class="section-title"><h2>Hallazgo 2 · estimación del tiempo restante</h2><p>Regresión en la prueba de septiembre y octubre</p></div><span class="section-badge">MAE · horas</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-3">
+          <article class="card"><div class="metric-caption">LightGBM L1</div><div class="metric-large">6,21 h</div><p>MAE en la prueba (5,84 h en septiembre y 6,58 h en octubre).</p></article>
+          <article class="card"><div class="metric-caption">Frente a la mediana histórica</div><div class="metric-large">−0,17 h</div><p>Unos 10 minutos menos de error; IC 95 % [−0,24; −0,11].</p></article>
+          <article class="card"><div class="metric-caption">Error mediano</div><div class="metric-large">2,52 h</div><p>En la mitad de las guías el error es menor de 2,5 h; en nueve de cada diez, menor de 7,8 h.</p></article>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>MAE en la prueba (menor es mejor)</h3>
+          <div class="bar-chart" role="img" aria-label="MAE en la prueba: lineal 8,11; media histórica 7,73; cuantil 6,41; mediana histórica 6,38; LightGBM 6,21 horas">
+            <div class="bar-row"><span>Regresión lineal</span><div class="bar-track"><div class="bar-fill reference" style="width:90.1%"></div></div><b>8,11 h</b></div>
+            <div class="bar-row"><span>Media histórica</span><div class="bar-track"><div class="bar-fill reference" style="width:85.9%"></div></div><b>7,73 h</b></div>
+            <div class="bar-row"><span>Lineal por cuantil 0,5</span><div class="bar-track"><div class="bar-fill reference" style="width:71.2%"></div></div><b>6,41 h</b></div>
+            <div class="bar-row"><span>Mediana histórica</span><div class="bar-track"><div class="bar-fill reference" style="width:70.9%"></div></div><b>6,38 h</b></div>
+            <div class="bar-row"><span>LightGBM L1</span><div class="bar-track"><div class="bar-fill success" style="width:69.0%"></div></div><b>6,21 h</b></div>
+          </div>
+          <p class="metric-caption" style="margin-top:10px">Escala de 0 a 9 horas. n = 406.259 guías.</p>
+        </div>
+        <div class="callout" style="margin-top:14px"><strong>La debilidad está en la cola.</strong><p>El promedio lo suben los envíos más lentos: MAE de 36,1 h en el 10 % más lento (RMSE 20,7 h) y de 64 h en la categoría de zona 4. Esos envíos no deberían delegarse al modelo, sino gestionarse con una regla de negocio aparte.</p></div>
+      </div><div class="section-summary">LightGBM 6,21 h frente a 6,38 h (−0,17 h [−0,24; −0,11]) · error mediano 2,52 h · cola de 36,1 h.</div>
+    </section>
+
+    <section class="doc-section" id="resultados-clas" data-summary="Prueba: prevalencia 7,54 %; con 500 alertas/día el Random Forest avisa el 21,4 % con precisión 0,245.">
+      <div class="section-header"><div class="section-icon">14</div><div class="section-title"><h2>Hallazgo 3 · anticipación de incumplimientos</h2><p>Alertas con capacidad fija en la prueba de septiembre y octubre</p></div><span class="section-badge">Ranking de alertas</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-3">
+          <article class="card"><div class="metric-caption">Prevalencia en la prueba</div><div class="metric-large">7,54 %</div><p>Unos 571 incumplimientos por día en 409.137 guías.</p></article>
+          <article class="card"><div class="metric-caption">Exhaustividad con 500 alertas/día</div><div class="metric-large">21,4 %</div><p>Quedan sin aviso, en promedio, 449 de los 571 incumplimientos diarios.</p></article>
+          <article class="card"><div class="metric-caption">Precisión de las alertas</div><div class="metric-large">0,245</div><p>Una de cada cuatro alertas es un incumplimiento real: 3,2 veces la prevalencia.</p></article>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card"><h3>Incumplimientos avisados con 500 alertas/día</h3><div class="bar-chart" role="img" aria-label="Exhaustividad con 500 alertas: Random Forest 21,4; logística 20,1; tasa histórica 18,3; menor margen 14,0 por ciento">
+            <div class="bar-row"><span>Random Forest</span><div class="bar-track"><div class="bar-fill success" style="width:71.3%"></div></div><b>21,4 %</b></div>
+            <div class="bar-row"><span>Logística</span><div class="bar-track"><div class="bar-fill reference" style="width:67.0%"></div></div><b>20,1 %</b></div>
+            <div class="bar-row"><span>Tasa histórica</span><div class="bar-track"><div class="bar-fill reference" style="width:61.0%"></div></div><b>18,3 %</b></div>
+            <div class="bar-row"><span>Menor margen</span><div class="bar-track"><div class="bar-fill reference" style="width:46.7%"></div></div><b>14,0 %</b></div>
+          </div><p class="metric-caption" style="margin-top:10px">Escala de 0 a 30 %.</p></article>
+          <article class="card"><h3>Otras capacidades</h3><div class="table-responsive"><table class="data-table">
+            <thead><tr><th>Alertas/día</th><th>Exhaustividad</th><th>Precisión</th></tr></thead>
+            <tbody><tr><td>250</td><td>14,7 %</td><td>0,336</td></tr><tr><td><strong>500</strong></td><td><strong>21,4 %</strong></td><td><strong>0,245</strong></td></tr><tr><td>1.000</td><td>32,1 %</td><td>0,186</td></tr></tbody>
+          </table></div><p style="margin-top:8px">Duplicar la capacidad no duplica los incumplimientos avisados. Las 500 alertas diarias son un supuesto del equipo, cercano a los ~626 incumplimientos diarios esperados en validación.</p></article>
+        </div>
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card"><h3>Por día y por zona</h3><p>El sábado es el día de mayor riesgo (14,3 %): sus alertas tienen precisión 0,61 y avisan el 34 % de los incumplimientos, frente a 0,10–0,23 de lunes a viernes. La categoría de zona 7 recibe 410 de las 500 alertas; en la 4 casi todo queda alertado (exhaustividad 0,99); en la 1, con más de la mitad de las guías, el modelo casi no alerta.</p></article>
+          <article class="card"><h3>Lectura operativa</h3><p>El ordenamiento concentra el riesgo, pero <strong>no cubre la mayoría de los incumplimientos</strong> con esa capacidad. Sirve para un piloto con capacidad fija, no como garantía de entrega.</p><div class="tag-row"><span class="tag">Capacidad fijada en validación</span><span class="tag">Piloto prospectivo</span></div></article>
+        </div>
+      </div><div class="section-summary">Prueba: 7,54 % de prevalencia · 500 alertas/día · exhaustividad 21,4 % · precisión 0,245 · F1 0,228.</div>
+    </section>
+
+    <section class="doc-section" id="sabado" data-summary="El riesgo del sábado viene del calendario: 13,4 % → 2,8 % si el sábado no es hábil. Sensibilidad S2: +0,68 h.">
+      <div class="section-header"><div class="section-icon">15</div><div class="section-title"><h2>Hallazgo 4 · efecto sábado y sensibilidad</h2><p>Qué cambia si cambian los supuestos (solo validación)</p></div><span class="section-badge">Robustez</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-3">
+          <article class="card"><div class="metric-caption">Incumplimiento del sábado</div><div class="metric-large">13,4 % → 2,8 %</div><p>Si el sábado se cuenta como no hábil (lunes a viernes: 6,5 %). El total de validación baja de 7,6 % a 5,9 %.</p></article>
+          <article class="card"><div class="metric-caption">Margen del sábado</div><div class="metric-large">15,5 h → 63,7 h</div><p>El 83 % de las guías que salen un sábado vence ese mismo día con la regla adoptada.</p></article>
+          <article class="card"><div class="metric-caption">Modelos reentrenados</div><div class="metric-large">25,7 %</div><p>Exhaustividad del Random Forest con 500 alertas y sábado no hábil (logística 21,4 %; +4,2 puntos [2,4; 5,9]).</p></article>
+        </div>
+        <div class="table-responsive" style="margin-top:14px"><table class="data-table">
+          <thead><tr><th>Variante</th><th>Resultado</th><th>Lectura</th></tr></thead>
+          <tbody>
+            <tr><td>S2 · regresión con todas las guías que salen a reparto (1,72 M en validación, 44,3 % vencidas)</td><td>MAE 7,40 h en todas; 7,25 h en la cohorte con margen; 7,59 h en las vencidas</td><td>Entrenar con todas empeora la cohorte con margen en +0,68 h [0,46; 0,93]</td></tr>
+            <tr><td>Agosto con el modelo del 1 de julio</td><td>Exhaustividad 27,1 % frente a 27,5 %; MAE 5,99 h frente a 5,84 h</td><td>−0,4 puntos [−2,1; 1,5] en alertas; +0,14 h [0,09; 0,20] en horas</td></tr>
+            <tr><td>Sin las guías digitalizadas</td><td>Exhaustividad 28,2 %; MAE 6,23 h</td><td>Las conclusiones no cambian</td></tr>
+            <tr><td>Ruta vigente al admitir</td><td>Ninguna guía cambia de plazo, etiqueta ni población</td><td>Se mantiene la regla</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout info" style="margin-top:14px"><strong>Lectura.</strong><p>El riesgo extra del sábado que aprendió el modelo proviene casi por completo del supuesto del calendario. Mantenemos la regla principal porque la operación despacha los sábados casi como un lunes, pero conviene confirmarla con la empresa.</p></div>
+      </div><div class="section-summary">Sábado no hábil: 13,4 % → 2,8 % · reentrenado 25,7 % · S2 +0,68 h [0,46; 0,93] · conclusiones estables.</div>
+    </section>
+
+    <section class="doc-section" id="shap" data-summary="SHAP y permutación coinciden: historia por zona y franja, día de la semana y margen en T₀ dominan.">
+      <div class="section-header"><div class="section-icon">16</div><div class="section-title"><h2>Interpretabilidad: SHAP y permutación</h2><p>Modelos finales en la prueba de septiembre y octubre</p></div><span class="section-badge">Interpretabilidad</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="table-responsive"><table class="data-table">
+          <thead><tr><th>Tarea</th><th>Variable</th><th>Media del |SHAP|</th><th>Dirección (Spearman)</th></tr></thead>
+          <tbody>
+            <tr><td>Clasificación (RF)</td><td>Margen de SLA en T₀</td><td>0,018</td><td>−0,93</td></tr>
+            <tr><td>Clasificación (RF)</td><td>Día de la semana</td><td>0,017</td><td>categórica</td></tr>
+            <tr><td>Clasificación (RF)</td><td>Guías en la historia de zona × franja</td><td>0,016</td><td>0,71</td></tr>
+            <tr><td>Clasificación (RF)</td><td>Historia de horas por zona × franja</td><td>0,015</td><td>0,34</td></tr>
+            <tr><td>Clasificación (RF)</td><td>Categoría de zona</td><td>0,013</td><td>categórica</td></tr>
+            <tr><td>Regresión (LightGBM)</td><td>Historia de horas por zona × franja</td><td>1,66 h</td><td>0,16</td></tr>
+            <tr><td>Regresión (LightGBM)</td><td>Día de la semana</td><td>0,55 h</td><td>categórica</td></tr>
+            <tr><td>Regresión (LightGBM)</td><td>Historia de incumplimiento por zona × franja</td><td>0,43 h</td><td>−0,33</td></tr>
+            <tr><td>Regresión (LightGBM)</td><td>Margen de SLA en T₀</td><td>0,33 h</td><td>0,29</td></tr>
+            <tr><td>Regresión (LightGBM)</td><td>Historia de horas por cliente</td><td>0,27 h</td><td>0,89</td></tr>
+          </tbody>
+        </table></div>
+        <div class="grid-3" style="margin-top:14px">
+          <article class="card"><h3>Permutación</h3><p>Coincide con SHAP. Clasificación: margen en T₀ (−0,076 de AP) y día de la semana (−0,066). Regresión: historia de horas por zona y franja (+1,49 h de MAE) e historia de incumplimiento (+0,71 h).</p></article>
+          <article class="card"><h3>Sábado y zona</h3><p>El sábado es el único día que sube el riesgo (+0,058) y las horas (+1,53 h); la categoría de zona 7 es la única que sube el riesgo (+0,041).</p></article>
+          <article class="card"><h3>Estabilidad y motivo de alerta</h3><p>Spearman medio entre bloques: 0,90 en regresión y 0,78 en clasificación. En las alertas de la muestra, la variable que más empujó el riesgo fue la historia de horas (66 %), el día (18 %) y el margen (6 %).</p></article>
+        </div>
+        <div class="callout" style="margin-top:14px"><strong>Cómo leerlo.</strong><p>SHAP describe cómo usa el modelo cada variable, no un efecto causal. Muestra de 2.000 guías de la prueba; la dirección es la correlación de Spearman entre el valor de la variable y su SHAP.</p></div>
+        <div class="tag-row" style="margin-top:12px"><a class="btn btn-outline" href="Scripts/visor_notebook.html?script=0420_Interpretabilidad_5.py">Abrir cuaderno de interpretabilidad</a><a class="btn btn-outline" href="HTMLS_NBs/0420_Interpretabilidad_5.html" target="_blank" rel="noopener noreferrer">Abrir HTML con salidas</a></div>
+      </div><div class="section-summary">Historia por zona y franja, día de la semana y margen en T₀ dominan · estabilidad 0,90 y 0,78.</div>
+    </section>
+
+    <section class="doc-section" id="clima" data-summary="El clima sube levemente la AP (+0,011) pero empeora la regresión; Moran sin autocorrelación en las zonas ubicadas.">
+      <div class="section-header"><div class="section-icon">17</div><div class="section-title"><h2>Clima y espacio</h2><p>Hipótesis 2 y diagnóstico espacial de los residuos</p></div><span class="section-badge">Contexto</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="grid-2">
+          <article class="card"><h3>H2 · clima retrospectivo (validación)</h3><p>Agregar las siete variables de clima subió la AP en +0,011 [0,004; 0,018] con LightGBM y +0,020 [0,016; 0,024] con la logística, pero empeoró el MAE de LightGBM en +0,03 h [0,01; 0,05]. H2 se sostiene solo en clasificación y con un efecto pequeño.</p><p style="margin-top:8px">Los modelos elegidos no usan clima: el efecto es pequeño, empeora la regresión y el clima retrospectivo no estaría disponible al despachar (habría que usar pronósticos archivados).</p></article>
+          <article class="card"><h3>I de Moran de los residuos</h3><p>Cinco vecinos y 999 permutaciones, entre 134 y 142 zonas ubicadas por mes (50–58 % de las guías). La regla fijada antes (p &lt; 0,05 en al menos tres de cinco meses) no se cumple: ningún mes es significativo para LightGBM ni para el Random Forest (p más bajo: 0,071). En la prueba tampoco (p entre 0,24 y 0,79).</p><p style="margin-top:8px">No se agregaron rezagos espaciales. El resultado no se extiende a las zonas sin ubicación.</p></article>
+        </div>
+      </div><div class="section-summary">Clima: +0,011 de AP, peor en regresión, no se usa · Moran: sin autocorrelación en las zonas ubicadas.</div>
+    </section>
+
+    <section class="doc-section" id="cierre" data-summary="Regresión defendible con tratamiento aparte de la cola; alertas para piloto con capacidad fija; el plazo se pierde antes de T₀.">
+      <div class="section-header"><div class="section-icon">18</div><div class="section-title"><h2>Conclusiones y trabajo futuro</h2><p>Qué responde el trabajo y qué sigue</p></div><span class="section-badge">Cierre</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="conclusion-band"><p><strong>Mensaje principal:</strong> casi la mitad del incumplimiento ya está decidido antes de la última milla. En las guías que todavía tienen margen, el modelo estima la hora de entrega con un error mediano de 2,5 horas y, con 500 alertas diarias, avisa uno de cada cinco incumplimientos con una precisión de una de cada cuatro alertas.</p></div>
+        <div class="grid-3" style="margin-top:14px">
+          <article class="card"><h3>Conclusiones</h3><ul class="objective-list"><li>El 46,1 % de las guías llega vencido a T₀; el incumplimiento se decide sobre todo entre la admisión y la bodega.</li><li>LightGBM L1 estima la hora de entrega con MAE de 6,21 h, mejor que todas las referencias; la cola lenta requiere una regla aparte.</li><li>El Random Forest supera a la logística por poco (+0,024 de AP; +1,3 puntos con 500 alertas), con la ventaja concentrada en septiembre.</li><li>Margen en T₀, día de la semana e historia por zona y franja son las variables dominantes; el efecto sábado viene del calendario.</li></ul></article>
+          <article class="card"><h3>Alcance</h3><p>La evaluación es retrospectiva: no mide el efecto de usar el modelo en la operación. La capacidad de 500 alertas y el tratamiento del sábado son supuestos del equipo. El análisis espacial cubre las zonas ubicadas (50–58 % de las guías).</p></article>
+          <article class="card"><h3>Trabajo futuro</h3><ul class="objective-list"><li>Definir con la empresa la capacidad real de alertas y seguir la exhaustividad mes a mes.</li><li>Confirmar si el sábado es hábil y, si no, reentrenar la clasificación.</li><li>Modelar aparte la cola lenta y estimar cuantiles para comunicar un rango.</li><li>Usar pronósticos de clima archivados y, si aparece una fuente, tráfico.</li><li>Estudiar el incumplimiento que se decide antes de T₀.</li></ul></article>
+        </div>
+      </div><div class="section-summary">El plazo se pierde antes de T₀ · regresión defendible con regla para la cola · alertas para un piloto con capacidad fija.</div>
+    </section>
+
+    <section class="doc-section" id="notebooks" data-summary="Anexo: síntesis, HTML con salidas y scripts de los cuadernos del proyecto.">
+      <div class="section-header"><div class="section-icon">A</div><div class="section-title"><h2>Anexo · cuadernos, resultados y scripts</h2><p>Síntesis de los cuadernos de modelado, HTML de Databricks con salidas y código</p></div><span class="section-badge">Cuadernos · Python</span><button class="btn collapse-section" type="button">Envolver</button></div><div class="section-divider"></div>
+      <div class="section-body">
+        <div class="callout info" id="exportWarning"><strong>Sobre los archivos.</strong><p>Los HTML son exportaciones de Databricks con sus salidas ejecutadas; necesitan conexión a internet para dibujarse. Los cuadernos del repositorio se publican sin salidas por regla del proyecto. «Abrir script como cuaderno» muestra el código celda por celda; «Descargar script .py» baja el archivo de Python.</p></div>
+        <div class="ide" aria-label="Fragmento del script 0415_LightGBM_2.py">
+          <div class="ide-head">
+            <span class="ide-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="ide-file">0415_LightGBM_2.py <span class="ide-lang">PYTHON</span></span>
+            <button class="ide-copy" type="button" data-copy="ideSnippet" aria-label="Copiar el fragmento de código">⧉ Copiar código</button>
+          </div>
+          <div class="ide-body" id="ideSnippet">
+            <span class="ide-line"><span class="ide-no">1</span><span class="ide-code"><span class="tok-keyword">import</span> numpy <span class="tok-keyword">as</span> np, pandas <span class="tok-keyword">as</span> pd</span></span>
+            <span class="ide-line"><span class="ide-no">2</span><span class="ide-code"><span class="tok-keyword">from</span> MODULOS.modelado_temporal <span class="tok-keyword">import</span> <span class="tok-func">construir_modelo</span>, <span class="tok-func">predecir</span></span></span>
+            <span class="ide-line"><span class="ide-no">3</span><span class="ide-code"> </span></span>
+            <span class="ide-line"><span class="ide-no">4</span><span class="ide-code">MODELO = <span class="tok-string">"LightGBM"</span></span></span>
+            <span class="ide-line"><span class="ide-no">5</span><span class="ide-code">N_CONFIGS_BUSQUEDA = <span class="tok-number">20</span>        <span class="tok-comment"># configuraciones aleatorias por tarea</span></span></span>
+            <span class="ide-line"><span class="ide-no">6</span><span class="ide-code">MAX_FILAS_BUSQUEDA = <span class="tok-number">300_000</span>   <span class="tok-comment"># submuestra de entrenamiento</span></span></span>
+            <span class="ide-line"><span class="ide-no">7</span><span class="ide-code"> </span></span>
+            <span class="ide-line"><span class="ide-no">8</span><span class="ide-code">PARAMS_BASE = <span class="tok-builtin">dict</span>(</span></span>
+            <span class="ide-line"><span class="ide-no">9</span><span class="ide-code">    n_estimators=<span class="tok-number">400</span>,</span></span>
+            <span class="ide-line"><span class="ide-no">10</span><span class="ide-code">    learning_rate=<span class="tok-number">0.05</span>,</span></span>
+            <span class="ide-line"><span class="ide-no">11</span><span class="ide-code">    num_leaves=<span class="tok-number">63</span>,</span></span>
+            <span class="ide-line"><span class="ide-no">12</span><span class="ide-code">    subsample=<span class="tok-number">0.8</span>,</span></span>
+            <span class="ide-line"><span class="ide-no">13</span><span class="ide-code">)</span></span>
+            <span class="ide-line"><span class="ide-no">14</span><span class="ide-code"> </span></span>
+            <span class="ide-line"><span class="ide-no">15</span><span class="ide-code"><span class="tok-comment"># Pérdida L1: estima la mediana de las horas restantes</span></span></span>
+            <span class="ide-line"><span class="ide-no">16</span><span class="ide-code">modelo = <span class="tok-func">construir_modelo</span>(MODELO, PARAMS_BASE, perdida=<span class="tok-string">"l1"</span>)</span></span>
+            <span class="ide-line"><span class="ide-no">17</span><span class="ide-code">horas = <span class="tok-func">predecir</span>(modelo, X_validacion)</span></span>
+          </div>
+        </div>
+        <p class="metric-caption" style="margin:8px 0 0">Fragmento real de <b>Scripts/0415_LightGBM_2.py</b>. «Abrir script como cuaderno» muestra todas las celdas con numeración, resaltado y copiado.</p>
+        <div class="notebook-toolbar">
+          <label class="sr-only" for="notebookSearch">Filtrar cuadernos</label><input id="notebookSearch" type="search" placeholder="Filtrar por nombre, etapa o propósito…">
+          <label class="sr-only" for="stageFilter">Filtrar por etapa</label><select id="stageFilter"><option value="">Todas las etapas</option></select>
+          <span class="notebook-count" id="notebookCount" aria-live="polite"></span>
+        </div>
+        <div class="notebook-grid" id="notebookGrid"><div class="notebook-empty" id="notebookEmpty">No hay cuadernos que coincidan con el filtro.</div></div>
+        <details class="accordion-item" style="margin-top:14px"><summary>Todos los cuadernos exportados (31 HTML con salidas)</summary><div class="accordion-content"><div class="all-notebooks" id="allNotebooks"></div></div></details>
+      </div><div class="section-summary">Preparación · modelado · decisión · prueba única · sensibilidad · interpretabilidad · diagnóstico espacial.</div>
+    </section>
+
+    <footer class="site-footer">
+      <div>Universidad Santo Tomás · Facultad de Estadística · Maestría en Ciencia de Datos · Bogotá D.C., Colombia · 2026</div>
+      <div>Cifras tomadas del documento del proyecto de grado (versión del 21 de noviembre de 2026) y de las salidas de los cuadernos. <span class="no-print">Mantén <b>Logo_USTA.png</b> y las carpetas <b>HTMLS_NBs</b> y <b>Scripts</b> junto a este archivo.</span></div>
+      <div>Repositorio del proyecto en GitHub (privado; acceso a solicitud del equipo).</div>
+    </footer>
+  </main>
+
+  <button class="back-top" id="backTop" type="button" aria-label="Volver al inicio de la página" title="Volver arriba">↑</button>
+
+
+
+  <div class="zoom-modal" id="zoomModal" role="dialog" aria-modal="true" aria-label="Visor de diagrama" aria-hidden="true">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Cerrar visor">×</button>
+    <div class="zoom-toolbar">
+      <button class="btn" type="button" data-zoom="in" aria-label="Acercar">+</button>
+      <button class="btn" type="button" data-zoom="out" aria-label="Alejar">−</button>
+      <button class="btn" type="button" data-zoom="reset">100%</button>
+      <button class="btn" type="button" data-zoom="fit">Ajustar</button>
+      <button class="btn" type="button" id="downloadDiagram">Descargar SVG</button>
+    </div>
+    <div class="zoom-stage" id="zoomStage"><div class="zoom-content" id="zoomContent"></div></div>
+  </div>
+
+  <script>
+    const notebookData = [
+      {stage:"Preparación",file:"0411_Preparacion_Modelado_2.html",name:"Preparación para modelado",purpose:"Definir la cohorte con plazo vigente, las variables disponibles en T₀ y los cinco bloques de origen móvil.",result:"1.553.980 guías de desarrollo con plazo vigente; validación de abril a agosto (966.041 guías en clasificación, prevalencia 7,6 %).",sourcePath:"Scripts/0411_Preparacion_Modelado_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Modelado",file:"0412_Modelos_Base_2.html",name:"Referencias y modelos lineales",purpose:"Construir referencias sencillas, regresión lineal, regresión por cuantil 0,5 y logística.",result:"Validación: mediana histórica 6,81 h, lineal 7,77 h, cuantil 6,77 h; logística AP 0,275, tasa histórica 0,194.",sourcePath:"Scripts/0412_Modelos_Base_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Modelado",file:"0413_RandomForest_2.html",name:"Random Forest",purpose:"Buscar 20 configuraciones de Random Forest para regresión y clasificación.",result:"Validación: AP 0,315 (la mejor; AUC 0,723) y MAE 7,51 h. Elegido para las alertas.",sourcePath:"Scripts/0413_RandomForest_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Modelado",file:"0414_XGBoost_2.html",name:"XGBoost",purpose:"Buscar 20 configuraciones de XGBoost, incluida la pérdida de regresión (L2, L1 o Huber).",result:"Validación: MAE 6,60 h con L1 y AP 0,304.",sourcePath:"Scripts/0414_XGBoost_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Modelado",file:"0415_LightGBM_2.html",name:"LightGBM",purpose:"Buscar 20 configuraciones de LightGBM para horas y riesgo.",result:"Validación: MAE 6,56 h con L1 (el menor) y AP 0,295. Elegido para la estimación de horas.",sourcePath:"Scripts/0415_LightGBM_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Decisión",file:"0416_Comparacion_Decision_2.html",name:"Comparación y decisión",purpose:"Comparar modelos y referencias en validación, revisar calibración y capacidad de alertas y registrar la decisión antes de la prueba.",result:"H1 en validación: RF − logística +0,040 de AP [0,026; 0,056]; LightGBM − lineal −1,21 h [−1,32; −1,10]. Con 500 alertas: RF 26,8 % frente a 23,3 %.",sourcePath:"Scripts/0416_Comparacion_Decision_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Prueba única",file:"0416_PruebaUnica_Reserva.html",name:"Prueba única sep–oct",purpose:"Evaluar una sola vez la decisión registrada en septiembre y octubre de 2026.",result:"LightGBM 6,21 h frente a 6,38 h (−0,17 h [−0,24; −0,11]); RF AP 0,267 frente a 0,243; con 500 alertas, 21,4 % y precisión 0,245.",sourcePath:"Scripts/0416_PruebaUnica_Reserva.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Prueba única",file:"0416b_ResultadosPrueba_Lectura.html",name:"Lectura de la prueba",purpose:"Leer sin reescribir las salidas de la prueba: matriz de confusión, curvas y capacidad.",result:"Con 500 alertas: 6.605 aciertos, 20.395 falsas alarmas y 24.225 incumplimientos sin aviso; F1 0,228 (logística 0,215).",sourcePath:"Scripts/0416_PruebaUnica_Reserva.py",sourceNote:"Cuaderno de solo lectura; el script enlazado es el de la prueba (0416_PruebaUnica_Reserva)."},
+      {stage:"Robustez",file:"0417_Sensibilidad_2.html",name:"Sensibilidad S2",purpose:"Entrenar la regresión con todas las guías que salen a reparto, incluidas las vencidas.",result:"MAE 7,40 h en todas, 7,25 h en la cohorte con margen y 7,59 h en las vencidas; empeora la cohorte con margen en +0,68 h [0,46; 0,93].",sourcePath:"Scripts/0417_Sensibilidad_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Robustez",file:"0418_EfectoSabado_2.html",name:"Efecto del sábado",purpose:"Contar el sábado como no hábil y medir el cambio en la etiqueta y en las alertas.",result:"Incumplimiento del sábado 13,4 % → 2,8 %; total de validación 7,6 % → 5,9 %; 14.964 guías dejan de incumplir.",sourcePath:"Scripts/0418_EfectoSabado_2.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Interpretación",file:"0420_Interpretabilidad_5.html",name:"Interpretabilidad",purpose:"SHAP, permutación, estabilidad entre bloques y motivos de alerta de los modelos finales.",result:"Dominan margen en T₀, día de la semana e historia por zona y franja; estabilidad 0,90 (regresión) y 0,78 (clasificación).",sourcePath:"Scripts/0420_Interpretabilidad_5.py",sourceNote:"Script con las celdas del cuaderno."},
+      {stage:"Diagnóstico espacial",file:"0440_MoranResiduos_2.html",name:"I de Moran en residuos",purpose:"Medir la autocorrelación espacial de los residuos por zona y mes con una regla fijada antes.",result:"Ningún mes significativo para LightGBM ni Random Forest (p más bajo 0,071); 134–142 zonas, 50–58 % de las guías.",sourcePath:"Scripts/0440_MoranResiduos_2.py",sourceNote:"Script con las celdas del cuaderno."}
+    ];
+    const allNotebookFiles = ["0100_ExtraccionInformacion","0110_ExtraccionComplementaria","0150_ClimaBogota_3","0160_ClimaAlineado_4","0210_AnalisisExploratorioV4","0300_CleanTransformParquet_8","0305_GuiasConAbiertas","0305_GuiasReserva","0330_BaseAnaliticaV4","0330_BaseReservaV4","0340_VerificacionSupuestos_2","0345_AuditoriasEvaluacion","0346_PlazoDesdeBodega","0350_RutaVigenteAlAdmitir_2","0411_Preparacion_Modelado_2","0412_Modelos_Base_2","0413_RandomForest_2","0414_XGBoost_2","0415_LightGBM_2","0416_Comparacion_Decision_2","0416_PruebaUnica_Reserva","0416b_ResultadosPrueba_Lectura","0417_Sensibilidad_2","0418_EfectoSabado_2","0419_ArchivoParticiones","0420_Interpretabilidad_5","0421_AjustesValidacion","0422_DescriptivosPrueba","0430_AsignacionZonas","0440_MoranResiduos_2","0500_SeudonimizacionHMAC"];
+    document.getElementById("allNotebooks").innerHTML = allNotebookFiles.map(f => `<a class="tag" href="HTMLS_NBs/${f}.html" target="_blank" rel="noopener noreferrer">${f}</a>`).join("");
+
+    const htmlEscape = value => String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+    const grid = document.getElementById("notebookGrid");
+    const empty = document.getElementById("notebookEmpty");
+    const stageSelect = document.getElementById("stageFilter");
+    [...new Set(notebookData.map(item => item.stage))].forEach(stage => {
+      const option = document.createElement("option"); option.value = stage; option.textContent = stage; stageSelect.append(option);
+    });
+    notebookData.forEach((item, index) => {
+      const article = document.createElement("article");
+      article.className = "notebook-card";
+      article.dataset.search = `${item.file} ${item.name} ${item.purpose} ${item.stage}`.toLocaleLowerCase("es");
+      article.dataset.stage = item.stage;
+      article.innerHTML = `<div class="notebook-head"><span class="notebook-no">${String(index + 1).padStart(2, "0")}</span><div><h3>${htmlEscape(item.name)}</h3><small>${htmlEscape(item.file)}</small></div></div>
+        <div class="result-panel"><p><strong>Para qué:</strong> ${htmlEscape(item.purpose)}</p><p style="margin-top:7px"><strong>Resultado:</strong> ${htmlEscape(item.result)}</p><div class="notebook-meta"><span class="tag">${htmlEscape(item.stage)}</span><span class="tag">HTML Databricks · con salidas (requiere internet)</span></div></div>
+        <div class="notebook-actions"><a class="btn btn-primary" href="HTMLS_NBs/${htmlEscape(item.file)}" target="_blank" rel="noopener noreferrer">Abrir HTML con salidas</a><a class="btn btn-outline" href="Scripts/visor_notebook.html?script=${encodeURIComponent(item.sourcePath.split("/").pop())}" target="_blank" rel="noopener noreferrer">Abrir script como cuaderno</a><a class="btn btn-outline" href="${htmlEscape(item.sourcePath)}" download>Descargar script .py</a></div>
+        <p class="code-note" style="padding:0 14px 12px">${htmlEscape(item.sourceNote)}</p>`;
+      grid.insertBefore(article, empty);
+    });
+    const filterNotebooks = () => {
+      const query = document.getElementById("notebookSearch").value.trim().toLocaleLowerCase("es");
+      const stage = stageSelect.value;
+      let shown = 0;
+      grid.querySelectorAll(".notebook-card").forEach(card => {
+        const visible = card.dataset.search.includes(query) && (!stage || card.dataset.stage === stage);
+        card.hidden = !visible; if (visible) shown++;
+      });
+      empty.classList.toggle("visible", shown === 0);
+      document.getElementById("notebookCount").textContent = `${shown} de ${notebookData.length} cuadernos`;
+    };
+    document.getElementById("notebookSearch").addEventListener("input", filterNotebooks);
+    stageSelect.addEventListener("change", filterNotebooks); filterNotebooks();
+
+    document.querySelectorAll(".collapse-section").forEach(button => button.addEventListener("click", () => {
+      const section = button.closest(".doc-section");
+      const collapsed = section.classList.toggle("is-collapsed");
+      button.textContent = collapsed ? "Desenvolver" : "Envolver";
+      button.setAttribute("aria-expanded", String(!collapsed));
+    }));
+    document.getElementById("collapseAll").addEventListener("click", () => document.querySelectorAll(".doc-section").forEach(section => {
+      section.classList.add("is-collapsed"); const button = section.querySelector(".collapse-section"); button.textContent = "Desenvolver"; button.setAttribute("aria-expanded", "false");
+    }));
+    document.getElementById("expandAll").addEventListener("click", () => document.querySelectorAll(".doc-section").forEach(section => {
+      section.classList.remove("is-collapsed"); const button = section.querySelector(".collapse-section"); button.textContent = "Envolver"; button.setAttribute("aria-expanded", "true");
+    }));
+    document.getElementById("expandTree").addEventListener("click", () => document.querySelectorAll(".tree-branch").forEach(branch => branch.open = true));
+    document.getElementById("collapseTree").addEventListener("click", () => document.querySelectorAll(".tree-branch").forEach(branch => branch.open = false));
+    document.getElementById("menuToggle").addEventListener("click", () => document.body.classList.toggle("nav-open"));
+    document.getElementById("mobileScrim").addEventListener("click", () => document.body.classList.remove("nav-open"));
+    document.querySelectorAll("#treeNav a").forEach(link => link.addEventListener("click", () => {
+      document.querySelectorAll("#treeNav a").forEach(item => item.classList.remove("active"));
+      link.classList.add("active"); document.body.classList.remove("nav-open");
+      const target = document.querySelector(link.getAttribute("href"));
+      if (target && target.classList.contains("is-collapsed")) {
+        target.classList.remove("is-collapsed"); const button = target.querySelector(".collapse-section"); button.textContent = "Envolver"; button.setAttribute("aria-expanded", "true");
+      }
+    }));
+    const searchTargets = [...document.querySelectorAll(".doc-section")];
+    document.getElementById("globalSearch").addEventListener("input", event => {
+      const query = event.target.value.trim().toLocaleLowerCase("es");
+      searchTargets.forEach(section => {
+        const match = !query || (section.innerText + " " + (section.dataset.summary || "")).toLocaleLowerCase("es").includes(query);
+        section.hidden = !match;
+        if (match && query && section.classList.contains("is-collapsed")) {
+          section.classList.remove("is-collapsed"); const button = section.querySelector(".collapse-section"); button.textContent = "Envolver"; button.setAttribute("aria-expanded", "true");
+        }
+      });
+      document.getElementById("inicio").hidden = false;
+    });
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("usta-presentation-theme");
+    if (savedTheme === "dark" || savedTheme === "light") document.documentElement.dataset.theme = savedTheme;
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next; localStorage.setItem("usta-presentation-theme", next);
+    });
+    document.querySelectorAll(".metric-card").forEach(card => card.addEventListener("click", event => {
+      document.querySelectorAll(".metric-card").forEach(item => { if (item !== event.currentTarget) item.classList.remove("tip-open"); });
+      card.classList.toggle("tip-open");
+    }));
+    document.getElementById("printButton").addEventListener("click", () => window.print());
+    const modal = document.getElementById("zoomModal"), zoomStage = document.getElementById("zoomStage"), zoomContent = document.getElementById("zoomContent");
+    let zoom = 1, panX = 0, panY = 0, dragging = false, dragX = 0, dragY = 0, sourceSvg = null;
+    const updateZoom = () => { zoomContent.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; };
+    const downloadDiagram = document.getElementById("downloadDiagram");
+    const openZoom = element => {
+      sourceSvg = element.querySelector("svg") || (element.matches("svg") ? element : null);
+      const graphic = sourceSvg || element.querySelector(".medallion-grid");
+      if (!graphic) return;
+      zoomContent.replaceChildren(graphic.cloneNode(true));
+      downloadDiagram.disabled = !sourceSvg;
+      downloadDiagram.title = sourceSvg ? "Descargar diagrama SVG" : "La descarga SVG solo aplica a diagramas vectoriales";
+      zoom = 1; panX = 0; panY = 0; updateZoom();
+      modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); document.getElementById("modalClose").focus();
+    };
+    document.querySelectorAll(".diagram-wrap").forEach(diagram => {
+      diagram.addEventListener("click", event => { if (event.target.closest("svg, .medallion-grid")) openZoom(diagram); });
+    });
+    document.querySelectorAll(".zoomable").forEach(item => item.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openZoom(item); } }));
+    const closeZoom = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); zoomContent.replaceChildren(); sourceSvg = null; };
+    document.getElementById("modalClose").addEventListener("click", closeZoom);
+    modal.addEventListener("click", event => { if (event.target === modal) closeZoom(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && modal.classList.contains("open")) closeZoom(); });
+    document.querySelectorAll("[data-zoom]").forEach(button => button.addEventListener("click", () => {
+      const action = button.dataset.zoom;
+      if (action === "in") zoom = Math.min(zoom * 1.25, 5);
+      if (action === "out") zoom = Math.max(zoom / 1.25, .5);
+      if (action === "reset" || action === "fit") { zoom = 1; panX = 0; panY = 0; }
+      updateZoom();
+    }));
+    zoomStage.addEventListener("wheel", event => { if (!modal.classList.contains("open")) return; event.preventDefault(); zoom = Math.min(5, Math.max(.5, zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12))); updateZoom(); }, {passive:false});
+    zoomStage.addEventListener("pointerdown", event => { if (zoom <= 1) return; dragging = true; dragX = event.clientX - panX; dragY = event.clientY - panY; zoomStage.setPointerCapture(event.pointerId); });
+    zoomStage.addEventListener("pointermove", event => { if (!dragging) return; panX = event.clientX - dragX; panY = event.clientY - dragY; updateZoom(); });
+    zoomStage.addEventListener("pointerup", () => dragging = false);
+    downloadDiagram.addEventListener("click", () => {
+      const svg = zoomContent.querySelector("svg"); if (!svg) return;
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml;charset=utf-8"});
+      const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "diagrama_proyecto.svg"; link.click(); URL.revokeObjectURL(url);
+    });
+    const presentSections = () => [...document.querySelectorAll("main > section")].filter(s => !s.hidden);
+    let presentIndex = 0;
+    const presentGo = i => {
+      const list = presentSections(); presentIndex = Math.max(0, Math.min(list.length - 1, i));
+      const target = list[presentIndex];
+      if (target.classList.contains("is-collapsed")) { target.classList.remove("is-collapsed"); const b = target.querySelector(".collapse-section"); if (b) { b.textContent = "Envolver"; b.setAttribute("aria-expanded", "true"); } }
+      target.scrollIntoView({behavior:"smooth", block:"start"});
+      document.getElementById("presentCounter").textContent = `${presentIndex + 1} / ${list.length}`;
+    };
+    const presentCurrent = () => { const list = presentSections(); let best = 0, dist = Infinity; list.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().top); if (d < dist) { dist = d; best = i; } }); return best; };
+    const enterPresent = () => { document.body.classList.add("present-mode"); document.getElementById("presentBar").setAttribute("aria-hidden", "false"); presentGo(presentCurrent()); };
+    const exitPresent = () => { document.body.classList.remove("present-mode"); document.getElementById("presentBar").setAttribute("aria-hidden", "true"); };
+    document.getElementById("presentButton").addEventListener("click", enterPresent);
+    document.getElementById("presentExit").addEventListener("click", exitPresent);
+    document.getElementById("presentNext").addEventListener("click", () => presentGo(presentIndex + 1));
+    document.getElementById("presentPrev").addEventListener("click", () => presentGo(presentIndex - 1));
+    document.addEventListener("keydown", event => {
+      if (!document.body.classList.contains("present-mode") || document.getElementById("zoomModal").classList.contains("open")) return;
+      if (["ArrowRight","ArrowDown","PageDown"," "].includes(event.key)) { event.preventDefault(); presentGo(presentIndex + 1); }
+      else if (["ArrowLeft","ArrowUp","PageUp"].includes(event.key)) { event.preventDefault(); presentGo(presentIndex - 1); }
+      else if (event.key === "Escape") exitPresent();
+    });
+    /* ============================================================
+       Interacción 2.0 · progreso, toasts, modal, scrollspy y copiado
+       ============================================================ */
+
+    /* Progreso de lectura y botón «volver arriba» */
+    const readProgress = document.getElementById("readProgress");
+    const backTop = document.getElementById("backTop");
+    const updateScrollUI = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      readProgress.style.transform = `scaleX(${ratio})`;
+      backTop.classList.toggle("show", window.scrollY > 600);
+    };
+    window.addEventListener("scroll", updateScrollUI, { passive: true });
+    window.addEventListener("resize", updateScrollUI);
+    updateScrollUI();
+    backTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    /* Notificaciones tipo toast */
+    const toastStack = document.getElementById("toastStack");
+    const toast = (title, detail = "") => {
+      const node = document.createElement("div");
+      node.className = "toast";
+      node.innerHTML = `<span aria-hidden="true">✓</span><div><b>${htmlEscape(title)}</b>${detail ? `<span>${htmlEscape(detail)}</span>` : ""}</div>`;
+      toastStack.append(node);
+      setTimeout(() => { node.classList.add("leaving"); setTimeout(() => node.remove(), 240); }, 2800);
+    };
+
+    /* Modal de bienvenida: apertura automática, cierre y foco atrapado */
+    const welcome = document.getElementById("welcomeModal");
+    const welcomeCard = welcome.querySelector(".welcome-card");
+    let welcomeReturnFocus = null;
+    const openWelcome = () => {
+      welcomeReturnFocus = document.activeElement;
+      welcome.classList.add("open");
+      welcome.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      document.getElementById("welcomeStart").focus();
+    };
+    const closeWelcome = () => {
+      if (!welcome.classList.contains("open")) return;
+      welcome.classList.remove("open");
+      welcome.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      if (welcomeReturnFocus && welcomeReturnFocus.focus) welcomeReturnFocus.focus();
+    };
+    document.getElementById("welcomeClose").addEventListener("click", closeWelcome);
+    welcome.addEventListener("click", event => { if (event.target === welcome) closeWelcome(); });
+    document.addEventListener("keydown", event => {
+      if (!welcome.classList.contains("open")) return;
+      if (event.key === "Escape") { closeWelcome(); return; }
+      if (event.key !== "Tab") return;
+      const focusables = [...welcomeCard.querySelectorAll("button, a[href], input, select, [tabindex]:not([tabindex='-1'])")].filter(el => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    document.getElementById("welcomeStart").addEventListener("click", () => {
+      closeWelcome();
+      document.getElementById("proyecto").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Bienvenido al recorrido", "Empiezas en «El proyecto en una mirada».");
+    });
+    document.getElementById("welcomeNotebooks").addEventListener("click", () => {
+      closeWelcome();
+      document.getElementById("notebooks").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.getElementById("aboutButton").addEventListener("click", openWelcome);
+    document.getElementById("presentButton").addEventListener("click", closeWelcome);
+    window.setTimeout(openWelcome, 450);
+
+    /* Scrollspy: estado activo del menú lateral según la sección visible */
+    const navLinks = [...document.querySelectorAll("#treeNav a")];
+    const spySections = navLinks.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+    const setActiveLink = id => {
+      navLinks.forEach(link => {
+        const active = link.getAttribute("href") === `#${id}`;
+        link.classList.toggle("active", active);
+        if (active) {
+          link.setAttribute("aria-current", "true");
+          const branch = link.closest("details");
+          if (branch) branch.open = true;
+        } else link.removeAttribute("aria-current");
+      });
+    };
+    const syncActiveSection = () => {
+      let current = spySections[0];
+      spySections.forEach(section => {
+        if (!section.hidden && section.getBoundingClientRect().top <= 200) current = section;
+      });
+      if (current && !document.body.classList.contains("present-mode")) setActiveLink(current.id);
+    };
+    window.addEventListener("scroll", syncActiveSection, { passive: true });
+    syncActiveSection();
+
+    /* Al navegar se limpia la búsqueda para no dejar secciones ocultas */
+    navLinks.forEach(link => link.addEventListener("click", () => {
+      const search = document.getElementById("globalSearch");
+      if (search.value) { search.value = ""; search.dispatchEvent(new Event("input")); }
+    }));
+
+    /* Aparición progresiva de secciones */
+    const revealTargets = [...document.querySelectorAll(".doc-section, .hero-banner")];
+    revealTargets.forEach(element => element.classList.add("reveal"));
+    if ("IntersectionObserver" in window) {
+      const revealer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer.unobserve(entry.target); }
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+      revealTargets.forEach(element => revealer.observe(element));
+    } else {
+      revealTargets.forEach(element => element.classList.add("is-visible"));
+    }
+
+    /* Copiado de código con confirmación visual y respaldo sin Clipboard API */
+    const copyText = async text => {
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (error) { /* usa el respaldo */ }
+      }
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+      area.remove();
+      return ok;
+    };
+    document.querySelectorAll("[data-copy]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const target = document.getElementById(button.dataset.copy);
+        if (!target) return;
+        const text = [...target.querySelectorAll(".ide-code")].map(line => line.textContent).join("\n");
+        const ok = await copyText(text);
+        if (!ok) { toast("No se pudo copiar", "Selecciona el código y usa Ctrl+C."); return; }
+        const original = button.textContent;
+        button.classList.add("copied");
+        button.textContent = "✓ Copiado";
+        toast("Código copiado", "El fragmento está en tu portapapeles.");
+        setTimeout(() => { button.classList.remove("copied"); button.textContent = original; }, 2000);
+      });
+    });
+  </script>
+</body>
+</html>
